@@ -1,0 +1,8 @@
+# Private working notes (a separate, nested repository)
+docs/scratch/
+
+# PlatformIO build output
+.pio/
+
+# Editor settings PlatformIO generates with machine-specific paths
+.vscode/
