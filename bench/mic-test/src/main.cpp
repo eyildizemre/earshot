@@ -1,5 +1,7 @@
 // INMP441 bench test: reads the microphone over I2S and prints its level
 // ten times a second, so speaking or clapping near it should move the bar.
+// Sending 'r' over serial streams a short raw recording instead; record.py
+// on the host saves it as a WAV file, to check by ear that the audio is clean.
 //
 // Wiring (docs/scratch/pin-map.md): SCK -> D8, WS -> D9, SD -> D10,
 // VDD -> 3V3, GND -> GND, L/R -> GND (left slot).
@@ -15,11 +17,26 @@ constexpr int8_t PIN_SD = D10;
 constexpr uint32_t SAMPLE_RATE = 16000;
 constexpr size_t FRAME = SAMPLE_RATE / 10;  // 100 ms per report
 constexpr double FULL_SCALE = 8388608.0;    // 2^23: INMP441 samples are 24-bit
+constexpr uint32_t RECORD_SECONDS = 5;      // must match record.py
 
 I2SClass i2s;
 int32_t buf[FRAME];
+int16_t pcm[FRAME];
 
 static double to_dbfs(double v) { return 20.0 * log10(v / FULL_SCALE); }
+
+// Streams RECORD_SECONDS of 16-bit little-endian PCM after a "REC" marker line.
+static void record() {
+  Serial.print("REC\n");
+  size_t left = SAMPLE_RATE * RECORD_SECONDS;
+  while (left > 0) {
+    const size_t want = left < FRAME ? left : FRAME;
+    const size_t n = i2s.readBytes(reinterpret_cast<char *>(buf), want * sizeof(int32_t)) / sizeof(int32_t);
+    for (size_t i = 0; i < n; i++) pcm[i] = buf[i] >> 16;  // top 16 of the 24 bits
+    Serial.write(reinterpret_cast<const uint8_t *>(pcm), n * sizeof(int16_t));
+    left -= n;
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -32,10 +49,17 @@ void setup() {
     Serial.println("I2S init failed");
     while (true) delay(1000);
   }
-  Serial.println("mic-test: speak or clap near the microphone");
+  // After its clock starts the INMP441 sends zeros, then drifts for a few seconds; skip 3 s.
+  for (int i = 0; i < 30; i++) i2s.readBytes(reinterpret_cast<char *>(buf), sizeof(buf));
+  Serial.println("mic-test: speak or clap near the microphone (send r to record)");
 }
 
 void loop() {
+  if (Serial.available() && Serial.read() == 'r') {
+    record();
+    return;
+  }
+
   size_t n = i2s.readBytes(reinterpret_cast<char *>(buf), sizeof(buf)) / sizeof(int32_t);
   if (n == 0) {
     Serial.println("no samples from I2S");

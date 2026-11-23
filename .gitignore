@@ -6,3 +6,6 @@ docs/scratch/
 
 # Editor settings PlatformIO generates with machine-specific paths
 .vscode/
+
+# Audio recorded on the bench: never committed
+*.wav
