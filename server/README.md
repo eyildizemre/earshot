@@ -48,8 +48,9 @@ Generate MQTT passwords with `openssl rand -hex 24`: hex needs no quoting in
 ## Setup
 
 Every command below runs on the VPS in `~/earshot` unless marked "laptop".
-Docker is already installed. Mosquitto runs as uid 1000, the `debian` user
-that owns the files; `id -u` must print `1000`.
+Requires Docker with the Compose plugin, from Docker's own apt repository.
+Mosquitto runs as uid 1000, the `debian` user that owns the files; `id -u`
+must print `1000`.
 
 1. **Laptop, from the repository root:** `scp -r server vps:earshot`.
    Later changes go file by file: `scp server/<path> vps:earshot/<path>`.
