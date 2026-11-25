@@ -1,0 +1,65 @@
+# earshot backend: Mosquitto -> Telegraf -> InfluxDB -> Grafana.
+# Secrets never live in this directory's tracked files: tokens come from
+# .env, MQTT passwords from mosquitto/passwd (both untracked, see README).
+# Published ports bind to loopback only: Docker's published ports bypass
+# ufw, and the Cloudflare Tunnel on the host reaches them there.
+
+name: earshot
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine
+    # Runs as the VPS user (debian, uid 1000) who owns ./mosquitto: Mosquitto
+    # wants passwd and acl readable only by itself, and files stay editable
+    # and copyable without sudo.
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+    mem_limit: 64m
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.10.1
+    # No published port: Telegraf and Grafana reach it over the Compose
+    # network, and setup runs through `docker compose exec`.
+    volumes:
+      - influx-data:/var/lib/influxdb2
+      - influx-config:/etc/influxdb2
+    mem_limit: 512m
+    restart: unless-stopped
+
+  telegraf:
+    image: telegraf:1.40.3
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    environment:
+      MQTT_TELEGRAF_PASSWORD: ${MQTT_TELEGRAF_PASSWORD}
+      INFLUX_TELEGRAF_TOKEN: ${INFLUX_TELEGRAF_TOKEN}
+    mem_limit: 128m
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - influxdb
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      INFLUX_GRAFANA_TOKEN: ${INFLUX_GRAFANA_TOKEN}
+      GF_SERVER_ROOT_URL: https://earshot.eyildizemre.com
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    mem_limit: 512m
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+
+volumes:
+  influx-data:
+  influx-config:
+  grafana-data:

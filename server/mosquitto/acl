@@ -1,0 +1,12 @@
+# N1 is the only node on Wi-Fi; it publishes for N2 and N3 as well,
+# which reach it over ESP-NOW.
+user n1
+topic write earshot/#
+
+user telegraf
+topic read earshot/#
+
+# Temporary: the Wokwi simulation. Remove with its password entry once
+# the simulation test is done.
+user wokwi
+topic write earshot/#

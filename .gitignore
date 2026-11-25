@@ -9,3 +9,7 @@ docs/scratch/
 
 # Audio recorded on the bench: never committed
 *.wav
+
+# Server secrets: they exist only on the VPS
+server/.env
+server/mosquitto/passwd
