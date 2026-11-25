@@ -13,3 +13,6 @@ docs/scratch/
 # Server secrets: they exist only on the VPS
 server/.env
 server/mosquitto/passwd
+
+# Device credentials: they exist only on the machine that flashes the board
+secrets.h

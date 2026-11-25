@@ -13,5 +13,7 @@ Hardware: Seeed XIAO ESP32-S3 boards with INMP441 I2S MEMS microphones.
 - `bench/`: one-off bench tests for checking hardware on the breadboard.
   Not part of the node firmware.
   - `mic-test/`: reads an INMP441 over I2S and prints its level.
+  - `uplink-test/`: joins Wi-Fi and publishes a heartbeat to the server
+    over MQTT.
 - `server/`: the backend on the VPS (Mosquitto, Telegraf, InfluxDB,
   Grafana) and how to set it up.
