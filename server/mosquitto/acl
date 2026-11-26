@@ -5,8 +5,3 @@ topic write earshot/#
 
 user telegraf
 topic read earshot/#
-
-# Temporary: the Wokwi simulation. Remove with its password entry once
-# the simulation test is done.
-user wokwi
-topic write earshot/#

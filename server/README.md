@@ -38,7 +38,7 @@ None of them is tracked; all live only on the VPS.
 
 | What | Where | Also kept |
 | --- | --- | --- |
-| MQTT passwords (`n1`, `telegraf`, `wokwi`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `wokwi` in the Wokwi project until the user is removed |
+| MQTT passwords (`n1`, `telegraf`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env` |
 | InfluxDB tokens for Telegraf (write) and Grafana (read) | `.env` | nowhere: create new ones if lost |
 | InfluxDB and Grafana admin passwords | typed at setup | password manager |
 
@@ -63,7 +63,6 @@ must print `1000`.
    mp() { sudo docker run --rm -it --user 1000:1000 -v ./mosquitto:/w eclipse-mosquitto:2.1.4-alpine mosquitto_passwd "$@"; }
    mp -c /w/passwd n1        # -c creates the file: first user only
    mp /w/passwd telegraf
-   mp /w/passwd wokwi
    ls -l mosquitto           # acl and passwd: -rw------- debian
    ```
 
@@ -150,16 +149,15 @@ must print `1000`.
     free -h                                         # Swap: 1.0Gi
     ```
 
-## Removing the Wokwi user
+## Adding or removing an MQTT user
 
-Once the simulation test is done: delete the `wokwi` lines from
-`mosquitto/acl`, copy the file over, then
+With `mp` defined as in step 2 of the setup; a new user also needs an entry
+in `mosquitto/acl`, copied over first.
 
 ```sh
-sudo docker run --rm --user 1000:1000 -v ./mosquitto:/w eclipse-mosquitto:2.1.4-alpine mosquitto_passwd -D /w/passwd wokwi
+mp /w/passwd <user>       # add, or change the password
+mp -D /w/passwd <user>    # remove
 sudo docker compose restart mosquitto
-sudo docker compose exec influxdb influx delete --bucket earshot \
-  --start 1970-01-01T00:00:00Z --stop "$(date -u +%FT%TZ)" --predicate 'node="wokwi"'
 ```
 
 ## Removal
