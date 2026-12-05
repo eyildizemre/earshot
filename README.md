@@ -17,5 +17,7 @@ Hardware: Seeed XIAO ESP32-S3 boards with INMP441 I2S MEMS microphones.
     over MQTT.
   - `espnow-test/`: N2 sends counted frames to N1 over ESP-NOW, and N1
     forwards them to the server with its own heartbeat.
+  - `io-test/`: lights the RGB LED's pins in turn and reads the battery and
+    USB-presence dividers.
 - `server/`: the backend on the VPS (Mosquitto, Telegraf, InfluxDB,
   Grafana) and how to set it up.
