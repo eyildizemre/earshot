@@ -65,6 +65,10 @@ void setup() {
   delay(2000);  // give the USB serial port time to appear on the host
 
   WiFi.mode(WIFI_STA);
+  // The default fast scan joins the first access point with the right name,
+  // scanning from channel 1 up, however weak it is. Scan every channel, so
+  // the strongest one wins.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.print("Wi-Fi");
   while (WiFi.status() != WL_CONNECTED) {
