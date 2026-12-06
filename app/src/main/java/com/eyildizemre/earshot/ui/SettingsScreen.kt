@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.eyildizemre.earshot.BrokerSettings
 import com.eyildizemre.earshot.Notifications
 import com.eyildizemre.earshot.R
@@ -131,16 +132,17 @@ private fun Field(
 private fun Permissions(context: Context) {
     var notifications by remember { mutableStateOf(Notifications.allowed(context)) }
     var unrestricted by remember { mutableStateOf(unrestricted(context)) }
-    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    // Read again whenever the app comes back: from a permission dialog, the
+    // system settings, or anywhere else the user changed them.
+    LifecycleResumeEffect(Unit) {
         notifications = Notifications.allowed(context)
-    }
-    // Before Android 13, and once the user has refused twice, only the system settings can allow them.
-    val openNotificationSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        notifications = Notifications.allowed(context)
-    }
-    val askBattery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         unrestricted = unrestricted(context)
+        onPauseOrDispose {}
     }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // Before Android 13, and once the user has refused twice, only the system settings can allow them.
+    val openNotificationSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    val askBattery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
 
     State(
         stringResource(R.string.notifications),
