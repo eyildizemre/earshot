@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher mark cropped to its shapes, for the header and the status bar
+     (which draws only the alpha). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+  <group android:translateX="-26.5" android:translateY="-28">
+      <path android:pathData="M39,54m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" android:fillColor="#FFE8A13A" />
+      <path android:pathData="M46.71,44.81A12,12 0,0 1,46.71 63.19" android:strokeColor="#FFE8A13A"
+          android:strokeWidth="4.5" android:strokeLineCap="round" />
+      <path android:pathData="M52.5,37.91A21,21 0,0 1,52.5 70.09" android:strokeColor="#FFE8A13A"
+          android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeAlpha="0.7" />
+      <path android:pathData="M58.28,31.02A30,30 0,0 1,58.28 76.98" android:strokeColor="#FFE8A13A"
+          android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeAlpha="0.4" />
+  </group>
+</vector>

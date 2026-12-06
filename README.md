@@ -19,5 +19,7 @@ Hardware: Seeed XIAO ESP32-S3 boards with INMP441 I2S MEMS microphones.
     forwards them to the server with its own heartbeat.
   - `io-test/`: lights the RGB LED's pins in turn and reads the battery and
     USB-presence dividers.
+- `app/`: the Android self-report app, which asks whether a detected
+  sound was the owner's.
 - `server/`: the backend on the VPS (Mosquitto, Telegraf, InfluxDB,
   Grafana) and how to set it up.

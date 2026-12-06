@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Ayarlar</string>
+    <string name="back">Geri</string>
+    <string name="check_now">Şimdi bak</string>
+
+    <string name="prompt">Bu aralıkta ses çıkardın mı?</string>
+    <string name="open">Açık</string>
+    <string name="answered">Cevaplanan</string>
+    <string name="no_questions">Henüz soru yok.</string>
+    <string name="answer_me">Bendim</string>
+    <string name="answer_not_me">Ben değildim</string>
+    <string name="answer_unsure">Emin değilim</string>
+    <string name="answer_roommate">Oda arkadaşım olabilir</string>
+    <string name="sending">Gönderilmeyi bekliyor</string>
+    <string name="sent">Gönderildi</string>
+
+    <string name="never_checked">Henüz bakılmadı</string>
+    <string name="checked_at">Son bakış: %1$s</string>
+    <string name="check_failed">Son bakış (%1$s) başarısız: %2$s</string>
+    <string name="not_set_up">Broker şifresini ayarlara gir.</string>
+
+    <string name="broker">Broker</string>
+    <string name="broker_url">URL</string>
+    <string name="user">Kullanıcı</string>
+    <string name="password">Şifre</string>
+    <string name="password_kept">Kayıtlı; değiştirmek için yaz</string>
+    <string name="save">Kaydet</string>
+
+    <string name="delivery">Teslim</string>
+    <string name="notifications">Bildirimler</string>
+    <string name="battery">Arka planda bakma</string>
+    <string name="allowed">İzinli</string>
+    <string name="not_allowed">İzin yok</string>
+    <string name="restricted">Pil tasarrufu kısıtlıyor</string>
+    <string name="allow">İzin ver</string>
+
+    <string name="channel_questions">Sorular</string>
+    <plurals name="questions_waiting">
+        <item quantity="one">Bekleyen bir soru var</item>
+        <item quantity="other">Bekleyen %1$d soru var</item>
+    </plurals>
+</resources>

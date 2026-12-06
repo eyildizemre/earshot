@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette.background and Palette.surface in ui/Theme.kt -->
+    <color name="background">#FF0D0D0F</color>
+    <color name="icon_background">#FF16161A</color>
+</resources>
