@@ -5,3 +5,12 @@ topic write earshot/#
 
 user telegraf
 topic read earshot/#
+
+# The self-report app on the phone: reads its questions, writes its answers.
+user phone
+topic read phone/questions
+topic write earshot/phone/selfreport
+
+# Publishes the phone's questions: by hand until the server produces them.
+user asker
+topic write phone/questions

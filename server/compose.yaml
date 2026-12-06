@@ -17,6 +17,9 @@ services:
       - "127.0.0.1:9001:9001"
     volumes:
       - ./mosquitto:/mosquitto/config:ro
+      # Created by that user before the first start (README, setup step 2):
+      # a directory Docker creates would belong to root.
+      - ./mosquitto-data:/mosquitto/data
     mem_limit: 64m
     restart: unless-stopped
 

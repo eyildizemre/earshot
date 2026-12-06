@@ -1,7 +1,9 @@
 # earshot server
 
 The backend on the VPS: N1 publishes over MQTT, Telegraf writes the messages
-to InfluxDB, Grafana shows them.
+to InfluxDB, Grafana shows them. The self-report app on the phone is one more
+MQTT client: it takes questions from the broker and publishes its answers
+like a node.
 
 ```
 N1 --WSS--> Cloudflare --tunnel--> Mosquitto :9001 --> Telegraf --> InfluxDB <-- Grafana :3000 <-- browser
@@ -10,6 +12,8 @@ N1 --WSS--> Cloudflare --tunnel--> Mosquitto :9001 --> Telegraf --> InfluxDB <--
 - **Mosquitto** listens for MQTT over WebSocket on `127.0.0.1:9001`. TLS ends
   at Cloudflare; the tunnel's cloudflared on the host forwards plain
   WebSocket. No anonymous access; each user has a password and an ACL entry.
+  Persistent sessions and their queued messages are saved in
+  `mosquitto-data/`, so a restart keeps the questions waiting for the phone.
 - **Telegraf** subscribes to `earshot/#` and writes to InfluxDB.
 - **InfluxDB** has no published port. Bucket `earshot`: 180-day retention,
   7-day shard groups.
@@ -32,13 +36,32 @@ level,node=n2 dbfs=-42.5 1795643478000000000
 Telegraf passes lines through unparsed, so new measurements and fields need
 no server change.
 
+The phone's answers come the same way, on `earshot/phone/selfreport`, one
+line per answer, stamped with the time it was given. A corrected answer is a
+new line; the latest one for a question counts.
+
+```
+selfreport question="ev-1",answer="me" 1796583600000000000
+```
+
+`answer` is one of `me`, `not_me`, `unsure`, `roommate`.
+
+Questions for the phone go on `phone/questions`, outside `earshot/`: they are
+JSON, which Telegraf would fail to read as line protocol. Publish them with
+QoS 1, so the broker keeps them for the phone while it is away. `id` is the
+event's id, `start` and `end` the window in ISO-8601 UTC, `note` optional:
+
+```json
+{"id": "ev-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z", "note": "kitchen, door open"}
+```
+
 ## Secrets
 
 None of them is tracked; all live only on the VPS.
 
 | What | Where | Also kept |
 | --- | --- | --- |
-| MQTT passwords (`n1`, `telegraf`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env` |
+| MQTT passwords (`n1`, `telegraf`, `phone`, `asker`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` in the password manager |
 | InfluxDB tokens for Telegraf (write) and Grafana (read) | `.env` | nowhere: create new ones if lost |
 | InfluxDB and Grafana admin passwords | typed at setup | password manager |
 
@@ -55,15 +78,18 @@ must print `1000`.
 1. **Laptop, from the repository root:** `scp -r server vps:earshot`.
    Later changes go file by file: `scp server/<path> vps:earshot/<path>`.
 
-2. **ACL and MQTT passwords.** Mosquitto refuses to start without readable
-   files and warns if others can read them.
+2. **ACL, MQTT passwords and the session store.** Mosquitto refuses to
+   start without readable files and warns if others can read them.
 
    ```sh
    chmod 600 mosquitto/acl
    mp() { sudo docker run --rm -it --user 1000:1000 -v ./mosquitto:/w eclipse-mosquitto:2.1.4-alpine mosquitto_passwd "$@"; }
    mp -c /w/passwd n1        # -c creates the file: first user only
    mp /w/passwd telegraf
+   mp /w/passwd phone
+   mp /w/passwd asker
    ls -l mosquitto           # acl and passwd: -rw------- debian
+   mkdir mosquitto-data      # as debian, so Mosquitto can write it
    ```
 
 3. **InfluxDB alone first**, since the tokens come from it. Compose warns
@@ -148,6 +174,19 @@ must print `1000`.
     echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
     free -h                                         # Swap: 1.0Gi
     ```
+
+## Asking the phone a question by hand
+
+Until the server produces questions from detected events. The first
+question reaches the phone only after the app has connected once, which
+creates its session; the app does that on saving its settings.
+
+```sh
+read -rsp 'asker password: ' P; echo
+sudo docker compose exec mosquitto mosquitto_pub --ws -h localhost -p 9001 -u asker -P "$P" -q 1 \
+  -t phone/questions -m '{"id": "test-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}'
+unset P
+```
 
 ## Adding or removing an MQTT user
 
