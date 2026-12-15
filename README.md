@@ -10,6 +10,8 @@ Hardware: Seeed XIAO ESP32-S3 boards with INMP441 I2S MEMS microphones.
 
 ## Layout
 
+- `firmware/`: the node firmware, one image for all three nodes, and
+  `provision.py`, which writes a node's secrets over USB before it goes up.
 - `bench/`: one-off bench tests for checking hardware on the breadboard.
   Not part of the node firmware.
   - `mic-test/`: reads an INMP441 over I2S and prints its level.

@@ -19,3 +19,4 @@ server/mosquitto-data/
 
 # Device credentials: they exist only on the machine that flashes the board
 secrets.h
+firmware/secrets.conf
