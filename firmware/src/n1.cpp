@@ -97,6 +97,5 @@ void n1_loop() {
   while (link_receive(packet)) on_packet(packet);
 
   confirm_when_working();
-  ota_check_deadline();
   if (uplink_connected() && ota_wanted(latest)) ota_install(latest);
 }

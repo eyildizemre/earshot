@@ -105,5 +105,4 @@ void leaf_loop() {
     memcpy(&answer, packet.data, sizeof answer);
     on_answer(answer);
   }
-  ota_check_deadline();
 }

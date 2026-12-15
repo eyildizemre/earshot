@@ -5,6 +5,7 @@
 #include <Preferences.h>
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
+#include <esp_timer.h>
 #include <esp_ota_ops.h>
 #include <mbedtls/sha256.h>
 #include <string.h>
@@ -22,12 +23,20 @@ constexpr int HTTP_TIMEOUT_MS = 15000;
 constexpr char NAMESPACE[] = "ota";
 
 static bool unconfirmed = false;
+static esp_timer_handle_t deadline = nullptr;
 static char failed[16] = "";
 static bool waiting = false;  // after a failed install, until RETRY_MS passed
 static uint32_t failed_at = 0;
 
 static void image_url(char (&url)[96], const char *version) {
   snprintf(url, sizeof url, "%s/earshot-%s.bin", SERVER, version);
+}
+
+// Runs in the esp_timer task, which keeps running when the loop hangs.
+static void on_deadline(void *) {
+  Serial.printf("ota: %s not confirmed in time, rolling back\n", FW_VERSION);
+  delay(100);
+  esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
 void ota_begin() {
@@ -49,6 +58,11 @@ void ota_begin() {
   nvs.end();
 
   if (unconfirmed) {
+    esp_timer_create_args_t args = {};
+    args.callback = on_deadline;
+    args.name = "ota_deadline";
+    esp_timer_create(&args, &deadline);
+    esp_timer_start_once(deadline, static_cast<uint64_t>(CONFIRM_TIMEOUT_MS) * 1000);
     Serial.printf("ota: %s is unconfirmed: it rolls back unless it confirms within %lu s\n", FW_VERSION,
                   static_cast<unsigned long>(CONFIRM_TIMEOUT_MS / 1000));
   }
@@ -58,6 +72,7 @@ bool ota_unconfirmed() { return unconfirmed; }
 
 void ota_confirm() {
   if (!unconfirmed) return;
+  esp_timer_stop(deadline);
   esp_ota_mark_app_valid_cancel_rollback();
   unconfirmed = false;
   Preferences nvs;
@@ -65,14 +80,6 @@ void ota_confirm() {
   nvs.remove("trying");
   nvs.end();
   Serial.printf("ota: %s confirmed\n", FW_VERSION);
-}
-
-void ota_check_deadline() {
-  if (!unconfirmed || millis() < CONFIRM_TIMEOUT_MS) return;
-  Serial.printf("ota: %s not confirmed in time, rolling back\n", FW_VERSION);
-  delay(100);
-  esp_ota_mark_app_invalid_rollback_and_reboot();
-  unconfirmed = false;  // only reached when there is nothing to return to
 }
 
 static bool safe_version(const char *version) {

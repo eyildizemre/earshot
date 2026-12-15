@@ -4,7 +4,8 @@
 // it works: N1 when MQTT is up and the update server answers, N2 and N3 when
 // N1 answers them. Unconfirmed after a few minutes, or reset before that, the
 // node returns to the previous version, which then never installs the failed
-// version again: a fixed release needs a new version number.
+// version again: a fixed release needs a new version number. A timer of its
+// own enforces the deadline, so a version whose loop hangs rolls back too.
 
 #pragma once
 
@@ -15,14 +16,12 @@ struct Release {
   uint8_t sha256[32];
 };
 
-// At boot, before anything else: settles how the last update ended.
+// At boot, before anything else: settles how the last update ended, and
+// starts the deadline of an unconfirmed version.
 void ota_begin();
 
 bool ota_unconfirmed();
 void ota_confirm();
-
-// Rolls back once an unconfirmed version has run out of time.
-void ota_check_deadline();
 
 // Reads the server's announcement: {"version": "...", "sha256": "<64 hex digits>"}.
 bool ota_parse(const char *json, Release &out);
