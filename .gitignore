@@ -17,6 +17,9 @@ server/mosquitto/passwd
 # Mosquitto's saved sessions on the VPS
 server/mosquitto-data/
 
+# Firmware images on the update server
+server/ota/
+
 # Device credentials: they exist only on the machine that flashes the board
 secrets.h
 firmware/secrets.conf

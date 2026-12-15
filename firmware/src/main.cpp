@@ -1,13 +1,15 @@
 // earshot node firmware, one image for N1, N2 and N3
-// (docs/scratch/firmware-design.md).
-// So far: the board finds its role, loads its secrets and answers
-// provisioning commands over USB serial.
+// (docs/scratch/firmware-design.md). The board finds its role by its MAC
+// address and runs it once its secrets are provisioned; until then it only
+// answers provisioning commands over USB serial.
 
 #include <Arduino.h>
 #include <esp_mac.h>
 
 #include "node.h"
+#include "ota.h"
 #include "provisioning.h"
+#include "roles.h"
 #include "version.h"
 
 constexpr uint32_t REPORT_MS = 5000;
@@ -16,13 +18,27 @@ const Node *self = nullptr;
 Secrets secrets;
 const char *missing = nullptr;  // the first secret not provisioned yet
 
+// Keeps a new version unconfirmed until it has shown that it works (ota.h),
+// instead of the Arduino core confirming it at boot. The core declares it
+// in C, so the override needs C linkage.
+extern "C" bool verifyRollbackLater() { return true; }
+
 void setup() {
   Serial.begin(115200);
   // With no program reading the port, each print would wait out a timeout
   // and stretch the loop: drop the output instead.
   Serial.setTxTimeoutMs(0);
   self = find_self();
-  if (self != nullptr) missing = load_secrets(*self, secrets);
+  if (self == nullptr) return;
+  missing = load_secrets(*self, secrets);
+  if (missing != nullptr) return;
+
+  ota_begin();
+  if (self->role == Role::n1) {
+    n1_setup(secrets);
+  } else {
+    leaf_setup(secrets);
+  }
 }
 
 void loop() {
@@ -42,10 +58,12 @@ void loop() {
   }
 
   serve_provisioning(*self);
-  if (report) {
-    Serial.printf("earshot %s, %s in %s: %s%s\n", FW_VERSION, self->name, self->area,
-                  missing != nullptr ? "not provisioned, missing " : "provisioned",
-                  missing != nullptr ? missing : "");
+  if (missing != nullptr) {
+    if (report) Serial.printf("earshot %s, %s: not provisioned, missing %s\n", FW_VERSION, self->name, missing);
+  } else if (self->role == Role::n1) {
+    n1_loop();
+  } else {
+    leaf_loop();
   }
   delay(10);
 }

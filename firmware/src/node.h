@@ -16,3 +16,5 @@ struct Node {
 
 // The entry for this board, or nullptr when its MAC is not in the table.
 const Node *find_self();
+
+const Node &node_of(Role role);

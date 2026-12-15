@@ -3,6 +3,7 @@
 #include <esp_mac.h>
 #include <string.h>
 
+// In the order of Role, so node_of() can index it.
 static const Node NODES[] = {
     {Role::n1, "n1", "room1", {0x68, 0xee, 0x8f, 0x4b, 0xa8, 0xcc}},
     {Role::n2, "n2", "kitchen", {0x68, 0xee, 0x8f, 0x50, 0x6c, 0xec}},
@@ -17,3 +18,5 @@ const Node *find_self() {
   }
   return nullptr;
 }
+
+const Node &node_of(Role role) { return NODES[static_cast<int>(role)]; }

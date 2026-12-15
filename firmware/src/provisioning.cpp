@@ -4,6 +4,8 @@
 #include <Preferences.h>
 #include <string.h>
 
+#include "hex.h"
+
 constexpr char NAMESPACE[] = "secrets";
 
 enum class Kind : uint8_t { text, key16 };
@@ -51,24 +53,6 @@ const char *load_secrets(const Node &self, Secrets &out) {
   return nullptr;
 }
 
-static int hex_digit(char c) {
-  if (c >= '0' && c <= '9') return c - '0';
-  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-  return -1;
-}
-
-static bool parse_key16(const char *hex, uint8_t (&out)[16]) {
-  if (strlen(hex) != 2 * sizeof out) return false;
-  for (size_t i = 0; i < sizeof out; i++) {
-    const int high = hex_digit(hex[2 * i]);
-    const int low = hex_digit(hex[2 * i + 1]);
-    if (high < 0 || low < 0) return false;
-    out[i] = static_cast<uint8_t>(high << 4 | low);
-  }
-  return true;
-}
-
 // Returns an error message, or nullptr once the value is stored.
 static const char *store(const Node &self, const char *name, const char *value) {
   const Field *field = find_field(name);
@@ -87,7 +71,7 @@ static const char *store(const Node &self, const char *name, const char *value) 
     }
   } else {
     uint8_t key[16];
-    if (!parse_key16(value, key)) {
+    if (!parse_hex(value, key, sizeof key)) {
       error = "needs 32 hex digits";
     } else if (nvs.putBytes(name, key, sizeof key) != sizeof key) {
       error = "NVS write failed";

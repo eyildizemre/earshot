@@ -7,6 +7,7 @@ like a node.
 
 ```
 N1 --WSS--> Cloudflare --tunnel--> Mosquitto :9001 --> Telegraf --> InfluxDB <-- Grafana :3000 <-- browser
+N1, N2, N3 --HTTPS--> Cloudflare --tunnel--> nginx :9080 (firmware images)
 ```
 
 - **Mosquitto** listens for MQTT over WebSocket on `127.0.0.1:9001`. TLS ends
@@ -19,10 +20,13 @@ N1 --WSS--> Cloudflare --tunnel--> Mosquitto :9001 --> Telegraf --> InfluxDB <--
   7-day shard groups.
 - **Grafana** listens on `127.0.0.1:3000`. Its InfluxDB data source is
   provisioned from `grafana/provisioning/` with a read-only token.
+- **nginx** serves the firmware images in `ota/` on `127.0.0.1:9080`,
+  read-only, one file per version (see "Releasing firmware").
 
 Public hostnames are routes of the VPS's existing Cloudflare Tunnel `vps`:
-`earshot.eyildizemre.com` (Grafana) and `earshot-mqtt.eyildizemre.com`
-(MQTT). No port is opened in ufw.
+`earshot.eyildizemre.com` (Grafana), `earshot-mqtt.eyildizemre.com` (MQTT)
+and `earshot-ota.eyildizemre.com` (firmware images). No port is opened in
+ufw.
 
 ## Message format
 
@@ -61,7 +65,7 @@ None of them is tracked; all live only on the VPS.
 
 | What | Where | Also kept |
 | --- | --- | --- |
-| MQTT passwords (`n1`, `telegraf`, `phone`, `asker`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` in the password manager |
+| MQTT passwords (`n1`, `telegraf`, `phone`, `asker`, `control`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` and `control` in the password manager |
 | InfluxDB tokens for Telegraf (write) and Grafana (read) | `.env` | nowhere: create new ones if lost |
 | InfluxDB and Grafana admin passwords | typed at setup | password manager |
 
@@ -88,8 +92,10 @@ must print `1000`.
    mp /w/passwd telegraf
    mp /w/passwd phone
    mp /w/passwd asker
+   mp /w/passwd control
    ls -l mosquitto           # acl and passwd: -rw------- debian
    mkdir mosquitto-data      # as debian, so Mosquitto can write it
+   mkdir ota                 # as debian, so images can be copied in
    ```
 
 3. **InfluxDB alone first**, since the tokens come from it. Compose warns
@@ -131,9 +137,9 @@ must print `1000`.
 
    ```sh
    sudo docker compose config --quiet && sudo docker compose up -d
-   sudo docker compose ps                          # four services, all Up
+   sudo docker compose ps                          # five services, all Up
    sudo docker compose logs telegraf | grep Connected   # Connected [ws://mosquitto:9001]
-   ss -tlnp | grep -E ':(3000|9001)'               # 127.0.0.1 only
+   ss -tlnp | grep -E ':(3000|9001|9080)'          # 127.0.0.1 only
    ```
 
 7. **Grafana admin password, before any route exists.** Until it is
@@ -144,13 +150,14 @@ must print `1000`.
    "datasource is working. 1 buckets found".
 
 8. **Routes.** Cloudflare dashboard, Networking → Tunnels → `vps` → Routes →
-   Add route → Published application, twice. The subdomain field must never
+   Add route → Published application, once per row. The subdomain field must never
    be empty: that would route the main site to this server.
 
    | Subdomain | Service |
    | --- | --- |
    | `earshot` | `http://127.0.0.1:3000` |
    | `earshot-mqtt` | `http://127.0.0.1:9001` |
+   | `earshot-ota` | `http://127.0.0.1:9080` |
 
 9. **Check from the laptop:**
 
@@ -160,6 +167,7 @@ must print `1000`.
      -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
      -H 'Sec-WebSocket-Protocol: mqtt' https://earshot-mqtt.eyildizemre.com/ | head -1
    # HTTP/1.1 101 Switching Protocols
+   curl -s -o /dev/null -w '%{http_code}\n' https://earshot-ota.eyildizemre.com/   # 403: no listing
    ```
 
    A plain request to the MQTT hostname gets 502: Mosquitto closes any
@@ -188,6 +196,23 @@ sudo docker compose exec mosquitto mosquitto_pub --ws -h localhost -p 9001 -u as
 unset P
 ```
 
+## Releasing firmware
+
+Every node fetches a new image itself from `earshot-ota`, once N1 has
+announced it: the retained `ota/latest` on the broker tells N1, and N1 tells
+N2 and N3 after it runs the new version and has confirmed it. Each image is
+a file named by its version and never replaced; Cloudflare may cache it.
+
+1. **Laptop:** raise `FW_VERSION` in `firmware/src/version.h`, then run
+   `firmware/release.sh`. It builds the image, copies it to `ota/`, checks
+   that the server serves it intact, and prints the command for step 2 with
+   the version and hash filled in.
+2. **VPS:** run that command. It publishes, retained,
+   `{"version": "...", "sha256": "..."}` on `ota/latest` as `control`.
+
+A version that does not confirm itself rolls back on that node, which then
+never installs it again: release the fix under a new version number.
+
 ## Adding or removing an MQTT user
 
 With `mp` defined as in step 2 of the setup; a new user also needs an entry
@@ -207,5 +232,5 @@ sudo docker image prune -a
 cd ~ && rm -r ~/earshot
 ```
 
-Then delete the two routes from the `vps` tunnel and check that their DNS
+Then delete the three routes from the `vps` tunnel and check that their DNS
 records are gone. Export the data first if it is still needed.

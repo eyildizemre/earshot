@@ -1,7 +1,10 @@
-# N1 is the only node on Wi-Fi; it publishes for N2 and N3 as well,
+# N1 is the only node on MQTT; it publishes for N2 and N3 as well,
 # which reach it over ESP-NOW.
 user n1
 topic write earshot/#
+# Firmware updates and the detection settings, both retained.
+topic read ota/latest
+topic read config/n1
 
 user telegraf
 topic read earshot/#
@@ -14,3 +17,8 @@ topic write earshot/phone/selfreport
 # Publishes the phone's questions: by hand until the server produces them.
 user asker
 topic write phone/questions
+
+# Announces firmware updates and sets N1's detection settings, by hand.
+user control
+topic write ota/latest
+topic write config/n1
