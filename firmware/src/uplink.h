@@ -13,6 +13,15 @@ struct Message {
 void uplink_begin(const Secrets &secrets);
 bool uplink_connected();
 
+// Counts connections: a message in flight on an older one needs sending again.
+uint32_t uplink_connection();
+
+// Publishes with QoS 1; returns the message id, or -1.
+int uplink_publish(const char *topic, const char *payload);
+
+// Whether the broker acknowledged the last message published.
+bool uplink_acked(int id);
+
 // The next message on a subscribed topic, if one arrived; none before
 // uplink_begin().
 bool uplink_receive(Message &out);

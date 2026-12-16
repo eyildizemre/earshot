@@ -23,6 +23,9 @@ void ota_begin();
 bool ota_unconfirmed();
 void ota_confirm();
 
+// The last version that did not confirm on this node, or "".
+const char *ota_failed();
+
 // Reads the server's announcement: {"version": "...", "sha256": "<64 hex digits>"}.
 bool ota_parse(const char *json, Release &out);
 

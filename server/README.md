@@ -30,15 +30,21 @@ ufw.
 
 ## Message format
 
-Nodes publish one line of InfluxDB line protocol per message, under
-`earshot/<node>/...`, with the node as a tag and a nanosecond timestamp:
+N1 publishes for all three nodes under `earshot/<node>` (`n1`, `n2`, `n3`):
+InfluxDB line protocol, several lines per message, each line with the node
+and its area as tags and a nanosecond timestamp. A second of one node's
+bands is one message of ten lines; a status line comes once a minute:
 
 ```
-level,node=n2 dbfs=-42.5 1795643478000000000
+bands,node=n2,area=kitchen b125=-52.4,b250=-47.1,b500=-44.8,b1k=-46.2,b2k=-51.9,b4k=-58.3,seq=48213i 1797370200000000000
+status,node=n2,area=kitchen battery_mv=3712i,usb=false,rssi=-48i,uptime_s=3600i,fw="0.3.0",reset="poweron",ota_failed="" 1797370200000000000
 ```
 
-Telegraf passes lines through unparsed, so new measurements and fields need
-no server change.
+Levels are uncalibrated dBFS, floored at -120. `seq` counts a node's
+frames; its gaps show lost ESP-NOW packets. Every measurement is described
+in `docs/scratch/firmware-design.md`, section 6. Telegraf passes lines
+through unparsed, so new measurements and fields need no server change; a
+field's type, once written, must not change.
 
 The phone's answers come the same way, on `earshot/phone/selfreport`, one
 line per answer, stamped with the time it was given. A corrected answer is a
@@ -212,6 +218,16 @@ a file named by its version and never replaced; Cloudflare may cache it.
 
 A version that does not confirm itself rolls back on that node, which then
 never installs it again: release the fix under a new version number.
+
+To withdraw an announcement, for example while nodes are flashed over USB
+with a version the announcement would replace, publish an empty retained
+message:
+
+```sh
+read -rsp 'control password: ' P; echo
+sudo docker compose exec mosquitto mosquitto_pub --ws -h localhost -p 9001 -u control -P "$P" -q 1 -r -n -t ota/latest
+unset P
+```
 
 ## Adding or removing an MQTT user
 

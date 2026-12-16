@@ -37,7 +37,7 @@ void setup() {
   if (self->role == Role::n1) {
     n1_setup(secrets);
   } else {
-    leaf_setup(secrets);
+    leaf_setup(*self, secrets);
   }
 }
 

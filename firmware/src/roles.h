@@ -3,10 +3,11 @@
 
 #pragma once
 
+#include "node.h"
 #include "provisioning.h"
 
 void n1_setup(const Secrets &secrets);
 void n1_loop();
 
-void leaf_setup(const Secrets &secrets);
+void leaf_setup(const Node &self, const Secrets &secrets);
 void leaf_loop();

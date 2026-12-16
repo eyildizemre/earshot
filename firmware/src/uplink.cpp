@@ -14,6 +14,8 @@ constexpr const char *SUBSCRIPTIONS[] = {"ota/latest"};
 static esp_mqtt_client_handle_t mqtt;
 static QueueHandle_t messages;
 static volatile bool connected = false;
+static volatile uint32_t connections = 0;
+static volatile int last_acked = -1;
 
 // Runs in the MQTT task: copy the message out and return.
 static void on_mqtt(void *, esp_event_base_t, int32_t id, void *data) {
@@ -21,12 +23,16 @@ static void on_mqtt(void *, esp_event_base_t, int32_t id, void *data) {
   switch (static_cast<esp_mqtt_event_id_t>(id)) {
     case MQTT_EVENT_CONNECTED:
       connected = true;
+      connections = connections + 1;
       for (const char *topic : SUBSCRIPTIONS) esp_mqtt_client_subscribe(mqtt, topic, 1);
       Serial.println("mqtt: connected");
       break;
     case MQTT_EVENT_DISCONNECTED:
       connected = false;
       Serial.println("mqtt: disconnected");
+      break;
+    case MQTT_EVENT_PUBLISHED:
+      last_acked = event->msg_id;
       break;
     case MQTT_EVENT_DATA: {
       Message message;
@@ -62,11 +68,20 @@ void uplink_begin(const Secrets &secrets) {
   config.credentials.username = USER;
   config.credentials.authentication.password = secrets.mqtt_password;
   config.session.keepalive = KEEPALIVE_S;
+  config.buffer.size = 4096;  // a second of a node's lines in one message
   mqtt = esp_mqtt_client_init(&config);
   esp_mqtt_client_register_event(mqtt, MQTT_EVENT_ANY, on_mqtt, nullptr);
   esp_mqtt_client_start(mqtt);
 }
 
 bool uplink_connected() { return connected; }
+
+uint32_t uplink_connection() { return connections; }
+
+int uplink_publish(const char *topic, const char *payload) {
+  return esp_mqtt_client_publish(mqtt, topic, payload, 0, 1, 0);
+}
+
+bool uplink_acked(int id) { return id >= 0 && last_acked == id; }
 
 bool uplink_receive(Message &out) { return messages != nullptr && xQueueReceive(messages, &out, 0) == pdTRUE; }

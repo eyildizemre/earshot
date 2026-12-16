@@ -26,6 +26,7 @@ static void on_received(const esp_now_recv_info_t *info, const uint8_t *data, in
   if (len <= 0 || len > static_cast<int>(sizeof packet.data)) return;
   if (!known_node(info->src_addr, packet.from)) return;
   packet.rssi = info->rx_ctrl->rssi;
+  packet.at_ms = millis();
   packet.len = len;
   memcpy(packet.data, data, len);
   xQueueSend(packets, &packet, 0);  // dropped when the queue is full

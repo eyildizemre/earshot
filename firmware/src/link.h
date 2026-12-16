@@ -6,17 +6,29 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "audio.h"
 #include "node.h"
 #include "provisioning.h"
 
-constexpr uint8_t REPORT_FORMAT = 1;
+constexpr uint8_t REPORT_FORMAT = 2;
 
-// N2 or N3 to N1.
+// N2 or N3 to N1, once a second: the frames since the last report and the
+// sender's status. N1 stamps it on arrival; age_ms places the frames in time.
 struct __attribute__((packed)) Report {
   uint8_t format;  // REPORT_FORMAT
-  uint32_t seq;    // counts every report since boot
+  uint8_t bands;   // the sender's BAND_COUNT
+  uint8_t frames;  // frames carried; 0 in a channel probe
+  uint32_t seq;    // the first frame's counter
+  uint16_t age_ms;  // from the end of the last frame to sending
+  uint32_t uptime_s;
+  uint16_t battery_mv;
+  uint8_t usb;
+  uint8_t reset;  // esp_reset_reason_t
   char fw[16];
+  char ota_failed[16];
+  int16_t level[FRAME_RATE][BAND_COUNT];
 };
+static_assert(sizeof(Report) <= 250, "an ESP-NOW packet carries at most 250 bytes");
 
 // N1's answer to every packet from N2 or N3, whatever its format, so a node
 // on an older version still learns of an update. Fields are only ever
@@ -30,6 +42,7 @@ struct __attribute__((packed)) Answer {
 struct Packet {
   Role from;
   int rssi;
+  uint32_t at_ms;  // millis() on arrival
   size_t len;
   uint8_t data[250];
 };

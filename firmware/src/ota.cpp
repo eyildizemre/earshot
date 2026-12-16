@@ -50,7 +50,7 @@ void ota_begin() {
     const String trying = nvs.getString("trying");
     if (trying != FW_VERSION) {
       Serial.printf("ota: %s did not confirm, back on %s\n", trying.c_str(), FW_VERSION);
-      nvs.putString("failed", trying);
+      nvs.putString("failed", trying.c_str());
     }
     nvs.remove("trying");
   }
@@ -69,6 +69,8 @@ void ota_begin() {
 }
 
 bool ota_unconfirmed() { return unconfirmed; }
+
+const char *ota_failed() { return failed; }
 
 void ota_confirm() {
   if (!unconfirmed) return;
