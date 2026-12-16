@@ -1,3 +1,3 @@
 #pragma once
 
-constexpr char FW_VERSION[] = "0.3.2";
+constexpr char FW_VERSION[] = "0.3.3";
