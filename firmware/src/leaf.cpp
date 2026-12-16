@@ -4,10 +4,12 @@
 #include <WiFi.h>
 #include <esp_system.h>
 #include <esp_wifi.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "board.h"
 #include "ota.h"
+#include "power.h"
 #include "version.h"
 
 constexpr int FAILS_BEFORE_SEARCH = 3;
@@ -16,7 +18,7 @@ constexpr uint32_t LED_STALE_MS = 10000;  // without N1's answers the verdict is
 constexpr uint8_t LED_PIN = D3;
 
 static const Secrets *keys = nullptr;
-static bool led = false;
+static bool is_n2 = false;  // has the LED, and sleeps when N1 says so
 static uint32_t last_answer_ms = 0;
 static int fails_in_row = 0;
 static uint8_t channel = 1;
@@ -93,7 +95,11 @@ static void install_over_wifi(const Release &release) {
 static void on_answer(const Answer &answer) {
   ota_confirm();  // N1 answered: this version works
   last_answer_ms = millis();
-  if (led) digitalWrite(LED_PIN, answer.led ? HIGH : LOW);
+  if (is_n2) digitalWrite(LED_PIN, answer.led ? HIGH : LOW);
+  if (is_n2 && answer.sleep_s > 0) {
+    digitalWrite(LED_PIN, LOW);
+    power_sleep(Sleep::wait_for_n1, answer.sleep_s);
+  }
   Release release = {};
   memcpy(release.version, answer.ota_version, sizeof release.version);
   release.version[sizeof release.version - 1] = '\0';
@@ -101,10 +107,10 @@ static void on_answer(const Answer &answer) {
   if (ota_wanted(release)) install_over_wifi(release);
 }
 
-void leaf_begin(const Secrets &secrets, bool has_led) {
+void leaf_begin(const Node &self, const Secrets &secrets) {
   keys = &secrets;
-  led = has_led;
-  if (led) {
+  is_n2 = self.role == Role::n2;
+  if (is_n2) {
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
   }
@@ -116,12 +122,15 @@ bool leaf_take_answers() {
   bool any = false;
   Packet packet;
   while (link_receive(packet)) {
-    if (packet.from != Role::n1 || packet.len < sizeof(Answer)) continue;
-    Answer answer;
-    memcpy(&answer, packet.data, sizeof answer);
+    // An older N1 sends a shorter answer: the fields it lacks stay zero.
+    if (packet.from != Role::n1 || packet.len < offsetof(Answer, sleep_s)) continue;
+    Answer answer = {};
+    memcpy(&answer, packet.data, packet.len < sizeof answer ? packet.len : sizeof answer);
     any = true;
     on_answer(answer);
   }
-  if (led && millis() - last_answer_ms >= LED_STALE_MS) digitalWrite(LED_PIN, LOW);
+  if (is_n2 && millis() - last_answer_ms >= LED_STALE_MS) digitalWrite(LED_PIN, LOW);
   return any;
 }
+
+uint32_t leaf_last_answer_ms() { return last_answer_ms; }

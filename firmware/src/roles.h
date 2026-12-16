@@ -10,8 +10,8 @@
 void n1_setup(const Secrets &secrets);
 void n1_loop();
 
-void n2_setup(const Secrets &secrets);
+void n2_setup(const Node &self, const Secrets &secrets);
 void n2_loop();
 
-void n3_setup(const Secrets &secrets);
+void n3_setup(const Node &self, const Secrets &secrets);
 void n3_loop();

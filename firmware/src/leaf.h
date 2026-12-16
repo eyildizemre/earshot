@@ -10,8 +10,8 @@
 #include "provisioning.h"
 
 // Starts the radio with N1 as the only peer; leaf_search_channel() then
-// finds N1's channel.
-void leaf_begin(const Secrets &secrets, bool has_led);
+// finds N1's channel. N2 has the LED and sleeps when N1 says so.
+void leaf_begin(const Node &self, const Secrets &secrets);
 
 // Fills in the status fields and sends; after a few unacknowledged reports
 // in a row it searches for N1's channel again.
@@ -25,5 +25,8 @@ uint8_t leaf_channel();
 void leaf_set_channel(uint8_t channel);
 
 // Reads N1's answers. Returns whether one arrived. Installing an announced
-// update does not return when it succeeds.
+// update, or N2's sleep, does not return.
 bool leaf_take_answers();
+
+// When N1 last answered, in millis().
+uint32_t leaf_last_answer_ms();

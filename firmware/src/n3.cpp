@@ -14,6 +14,7 @@
 #include "board.h"
 #include "leaf.h"
 #include "ota.h"
+#include "power.h"
 #include "roles.h"
 
 // HIGH with the door open, LOW closed. Only ever an input: a closed reed
@@ -54,6 +55,8 @@ static void send_report(bool door_event) {
 static void deep_sleep() {
   // A change while N3 was awake woke nothing: send the state it sleeps on.
   for (int i = 0; i < 3 && door_open() != reported_open; i++) send_report(true);
+  // A low cell stops watching the door until it is charged.
+  if (battery_low()) power_sleep(Sleep::low_battery, LOW_BATTERY_CHECK_S);
   const time_t now = time(nullptr);
   if (next_heartbeat <= now) next_heartbeat = now + HEARTBEAT_S;
   esp_sleep_enable_ext0_wakeup(REED, reported_open ? 0 : 1);  // wake on the opposite level
@@ -69,13 +72,13 @@ static bool usb_host_within(uint32_t ms) {
   return on_usb();
 }
 
-void n3_setup(const Secrets &secrets) {
+void n3_setup(const Node &self, const Secrets &secrets) {
   rtc_gpio_deinit(REED);  // after an ext0 wake the pin still belongs to the RTC
   pinMode(D1, INPUT);
   const time_t now = time(nullptr);
   if (next_heartbeat == 0 || now >= next_heartbeat) next_heartbeat = now + HEARTBEAT_S;
 
-  leaf_begin(secrets, false);
+  leaf_begin(self, secrets);
   if (n1_channel != 0) {
     leaf_set_channel(n1_channel);
   } else {

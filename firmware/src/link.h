@@ -41,6 +41,7 @@ struct __attribute__((packed)) Answer {
   char ota_version[16];  // empty: nothing to install
   uint8_t ota_sha256[32];
   uint8_t led;  // 1: the receiver's LED is lit
+  uint16_t sleep_s;  // N2: sleep this long, then ask again (N1 waits out a power cut)
 };
 
 struct Packet {

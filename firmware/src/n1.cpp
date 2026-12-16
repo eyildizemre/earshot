@@ -10,6 +10,7 @@
 #include "link.h"
 #include "ota.h"
 #include "outbox.h"
+#include "power.h"
 #include "roles.h"
 #include "uplink.h"
 #include "version.h"
@@ -19,9 +20,18 @@ constexpr uint32_t STATUS_MS = 60000;
 constexpr time_t CLOCK_SET_AFTER = 1700000000;  // 2023: earlier means SNTP has not answered yet
 constexpr uint32_t TICK_MS = 1000;  // one comparison a second
 constexpr uint8_t LED_PIN = D3;
+constexpr uint32_t POWER_STEADY_MS = 3000;  // USB present or gone this long before it counts
+constexpr uint32_t TELL_N2_MS = 10000;      // how long N1 keeps telling N2 to sleep before it sleeps
 
 static const Secrets *keys = nullptr;
 static Release latest = {};  // the server's last announcement
+// A power cut, kept through N1's own sleep: its start is written again when
+// the power returns, since the outbox does not survive deep sleep.
+RTC_DATA_ATTR static bool in_cut = false;
+RTC_DATA_ATTR static int64_t cut_start_ns = 0;  // 0 when the clock was not set yet
+static bool saving = false;  // N1's cell is low: N2 is told to sleep
+static uint32_t saving_since = 0;
+
 static Config config = config_defaults();
 static bool config_line_due = true;  // each config N1 loads is written once
 
@@ -77,6 +87,7 @@ static void on_message(const Message &message) {
 static Answer answer_for_leaf() {
   Answer answer = {};
   answer.led = detect_led(Role::n2, millis());
+  answer.sleep_s = saving ? WAIT_FOR_N1_S : 0;
   if (strcmp(latest.version, FW_VERSION) == 0 && !ota_unconfirmed()) {
     strlcpy(answer.ota_version, latest.version, sizeof answer.ota_version);
     memcpy(answer.ota_sha256, latest.sha256, sizeof answer.ota_sha256);
@@ -221,6 +232,56 @@ static void add_config_line() {
   config_line_due = false;
 }
 
+// The power as N1's USB adapter sees it:
+//   power,node=n1,area=room1 mains=false 1797370200000000000
+static void add_power(bool mains, int64_t at_ns) {
+  if (at_ns == 0) return;
+  const Node &n1 = node_of(Role::n1);
+  char line[96];
+  snprintf(line, sizeof line, "power,node=%s,area=%s mains=%s %lld\n", n1.name, n1.area, mains ? "true" : "false",
+           static_cast<long long>(at_ns));
+  outbox_add_lines(n1, line);
+  Serial.print(line);
+}
+
+// A cut starts when USB has been gone for a few seconds and ends when it is
+// back. Through a cut N1 and N2 go on detecting on their batteries; when
+// N1's runs low it tells N2 to sleep, then sleeps itself until the power
+// returns (power.h).
+static void watch_power() {
+  static bool usb = true;
+  static uint32_t changed_ms = 0;
+  const bool now_usb = on_usb();
+  if (now_usb != usb) {
+    usb = now_usb;
+    changed_ms = millis();
+  }
+  if (millis() - changed_ms < POWER_STEADY_MS) return;
+
+  if (!usb && !in_cut) {
+    in_cut = true;
+    cut_start_ns = wall_ns_at(changed_ms);
+    add_power(false, cut_start_ns);
+    Serial.println("power: cut");
+  } else if (usb && in_cut) {
+    if (power_woke_from() == Sleep::power_cut) add_power(false, cut_start_ns);  // lost with the outbox
+    add_power(true, wall_ns_at(changed_ms));
+    in_cut = false;
+    saving = false;
+    Serial.println("power: back");
+  }
+
+  if (in_cut && !saving && battery_low()) {
+    saving = true;
+    saving_since = millis();
+    Serial.println("power: battery low, telling N2 to sleep");
+  }
+  if (saving && millis() - saving_since >= TELL_N2_MS) {
+    digitalWrite(LED_PIN, LOW);
+    power_sleep(Sleep::power_cut, POWER_CUT_CHECK_S);
+  }
+}
+
 static void confirm_when_working() {
   static bool checked = false;
   static uint32_t last_check = 0;
@@ -282,6 +343,7 @@ void n1_loop() {
     digitalWrite(LED_PIN, detect_led(Role::n1, last_tick) ? HIGH : LOW);
   }
   if (config_line_due) add_config_line();
+  watch_power();
 
   static uint32_t last_status = 0;
   if (millis() - last_status >= STATUS_MS) {

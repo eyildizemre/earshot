@@ -8,6 +8,7 @@
 
 #include "node.h"
 #include "ota.h"
+#include "power.h"
 #include "provisioning.h"
 #include "roles.h"
 #include "version.h"
@@ -31,14 +32,15 @@ void setup() {
   Serial.setTxTimeoutMs(0);
   self = find_self();
   if (self == nullptr) return;
+  power_check_at_boot();
   missing = load_secrets(*self, secrets);
   if (missing != nullptr) return;
 
   ota_begin();
   switch (self->role) {
     case Role::n1: n1_setup(secrets); break;
-    case Role::n2: n2_setup(secrets); break;
-    case Role::n3: n3_setup(secrets); break;
+    case Role::n2: n2_setup(*self, secrets); break;
+    case Role::n3: n3_setup(*self, secrets); break;
   }
 }
 
