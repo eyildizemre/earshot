@@ -34,11 +34,14 @@ RTC_DATA_ATTR static time_t next_heartbeat = 0;
 
 static bool door_open() { return digitalRead(D1) == HIGH; }
 
+static bool reported_open = false;  // the state N3 last sent
+
 // Sends a report and waits briefly for N1's answer, which confirms this
 // version and may carry an update.
 static void send_report(bool door_event) {
   Report report = {};
-  report.door = door_open() ? 1 : 0;
+  reported_open = door_open();
+  report.door = reported_open ? 1 : 0;
   report.door_event = door_event ? 1 : 0;
   bool sent = leaf_send(report);
   if (!sent && leaf_search_channel()) sent = leaf_send(report);
@@ -49,9 +52,11 @@ static void send_report(bool door_event) {
 }
 
 static void deep_sleep() {
+  // A change while N3 was awake woke nothing: send the state it sleeps on.
+  for (int i = 0; i < 3 && door_open() != reported_open; i++) send_report(true);
   const time_t now = time(nullptr);
   if (next_heartbeat <= now) next_heartbeat = now + HEARTBEAT_S;
-  esp_sleep_enable_ext0_wakeup(REED, door_open() ? 0 : 1);  // wake on the opposite level
+  esp_sleep_enable_ext0_wakeup(REED, reported_open ? 0 : 1);  // wake on the opposite level
   rtc_gpio_pullup_dis(REED);  // the board's 1M pull-up does it
   rtc_gpio_pulldown_dis(REED);
   esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(next_heartbeat - now) * 1000000ULL);
