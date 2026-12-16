@@ -1,7 +1,10 @@
 #include "board.h"
 
 #include <Arduino.h>
+#include <driver/usb_serial_jtag.h>
 #include <esp_system.h>
+
+#include "node.h"
 
 constexpr int SAMPLES = 16;              // averaged per reading
 constexpr uint32_t USB_PRESENT_MV = 1250;  // at the pin: ~2450 on USB, 0 on battery
@@ -14,7 +17,11 @@ static uint32_t pin_mv(uint8_t pin) {
 
 uint16_t battery_mv() { return static_cast<uint16_t>(2 * pin_mv(D0)); }
 
-bool on_usb() { return pin_mv(D1) >= USB_PRESENT_MV; }
+bool on_usb() {
+  const Node *self = find_self();
+  if (self != nullptr && self->role == Role::n3) return usb_serial_jtag_is_connected();
+  return pin_mv(D1) >= USB_PRESENT_MV;
+}
 
 const char *reset_name(uint8_t reason) {
   switch (static_cast<esp_reset_reason_t>(reason)) {

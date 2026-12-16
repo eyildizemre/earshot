@@ -7,8 +7,9 @@
 // The battery's voltage, from the divider on D0 that halves it.
 uint16_t battery_mv();
 
-// Whether USB powers the board: the divider on D1 reads about 2.5 V then,
-// 0 V on battery. N1 and N2 only: on N3, D1 is the door's reed.
+// Whether the board is on USB. N1 and N2 read the divider on D1, about
+// 2.5 V on USB and 0 V on battery. On N3, D1 is the door's reed, so N3 asks
+// whether a USB host is connected.
 bool on_usb();
 
 // The cause of the last reset, as the status line names it.

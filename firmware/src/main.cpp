@@ -24,6 +24,7 @@ const char *missing = nullptr;  // the first secret not provisioned yet
 extern "C" bool verifyRollbackLater() { return true; }
 
 void setup() {
+  Serial.setTxBufferSize(2048);  // N1's status and event lines in one piece
   Serial.begin(115200);
   // With no program reading the port, each print would wait out a timeout
   // and stretch the loop: drop the output instead.
@@ -34,10 +35,10 @@ void setup() {
   if (missing != nullptr) return;
 
   ota_begin();
-  if (self->role == Role::n1) {
-    n1_setup(secrets);
-  } else {
-    leaf_setup(*self, secrets);
+  switch (self->role) {
+    case Role::n1: n1_setup(secrets); break;
+    case Role::n2: n2_setup(secrets); break;
+    case Role::n3: n3_setup(secrets); break;
   }
 }
 
@@ -60,10 +61,12 @@ void loop() {
   serve_provisioning(*self);
   if (missing != nullptr) {
     if (report) Serial.printf("earshot %s, %s: not provisioned, missing %s\n", FW_VERSION, self->name, missing);
-  } else if (self->role == Role::n1) {
-    n1_loop();
   } else {
-    leaf_loop();
+    switch (self->role) {
+      case Role::n1: n1_loop(); break;
+      case Role::n2: n2_loop(); break;
+      case Role::n3: n3_loop(); break;
+    }
   }
   delay(10);
 }

@@ -25,11 +25,14 @@ static Release latest = {};  // the server's last announcement
 static Config config = config_defaults();
 static bool config_line_due = true;  // each config N1 loads is written once
 
-// What N1 last heard from N2, for N2's status line.
-static Report n2_report = {};
-static int n2_rssi = 0;
-static uint32_t n2_heard_ms = 0;
-static bool n2_heard = false;
+// What N1 last heard from N2 and N3, for their status lines.
+struct Heard {
+  bool any;
+  Report report;
+  int rssi;
+  uint32_t at_ms;
+};
+static Heard heard[3];  // by Role; N1's own entry stays unused
 
 // Unix time in nanoseconds at a past millis(), or 0 while the clock is not set:
 // nothing is stamped, so nothing is sent, before NTP has answered.
@@ -81,18 +84,24 @@ static Answer answer_for_leaf() {
   return answer;
 }
 
+static void add_door(const Node &node, bool open, uint32_t at_ms) {
+  const int64_t at_ns = wall_ns_at(at_ms);
+  if (at_ns == 0) return;
+  char line[96];
+  snprintf(line, sizeof line, "door,node=%s,area=%s open=%s %lld\n", node.name, node.area, open ? "true" : "false",
+           static_cast<long long>(at_ns));
+  outbox_add_lines(node, line);
+  Serial.print(line);
+}
+
 static void take_report(const Packet &packet) {
   Report report;
   if (packet.len < sizeof report || packet.data[0] != REPORT_FORMAT) return;
   memcpy(&report, packet.data, sizeof report);
   report.fw[sizeof report.fw - 1] = '\0';
   report.ota_failed[sizeof report.ota_failed - 1] = '\0';
-  if (packet.from == Role::n2) {
-    n2_report = report;
-    n2_rssi = packet.rssi;
-    n2_heard_ms = packet.at_ms;
-    n2_heard = true;
-  }
+  heard[static_cast<int>(packet.from)] = {true, report, packet.rssi, packet.at_ms};
+  if (report.door_event && report.door != DOOR_NONE) add_door(node_of(packet.from), report.door, packet.at_ms);
 
   if (report.bands != BAND_COUNT || report.frames == 0 || report.frames > FRAME_RATE) return;
   const uint32_t last_end_ms = packet.at_ms - report.age_ms;
@@ -132,28 +141,36 @@ static void take_frame(const Frame &frame) {
   block.frames = 0;
 }
 
+static int status_line(char *out, size_t size, const Node &node, uint16_t battery, bool usb, int rssi,
+                       uint32_t uptime_s, const char *fw, const char *reset, const char *failed, int64_t at_ns) {
+  return snprintf(out, size,
+                  "status,node=%s,area=%s battery_mv=%ui,usb=%s,rssi=%di,uptime_s=%lui,fw=\"%s\",reset=\"%s\","
+                  "ota_failed=\"%s\" %lld\n",
+                  node.name, node.area, battery, usb ? "true" : "false", rssi, static_cast<unsigned long>(uptime_s), fw,
+                  reset, failed, static_cast<long long>(at_ns));
+}
+
+// N1's own status line, with what only N1 has (its access point and the
+// messages waiting), then N2's and N3's from their last report within the
+// minute.
 static void add_status() {
   const int64_t now_ns = wall_ns_at(millis());
   if (now_ns == 0) return;
-  char lines[480];
+  char lines[640];
   const Node &n1 = node_of(Role::n1);
   int n = snprintf(lines, sizeof lines,
                    "status,node=%s,area=%s battery_mv=%ui,usb=%s,rssi=%di,channel=%ui,bssid=\"%s\",uptime_s=%lui,"
                    "fw=\"%s\",reset=\"%s\",ota_failed=\"%s\",queued=%ui %lld\n",
                    n1.name, n1.area, battery_mv(), on_usb() ? "true" : "false", static_cast<int>(WiFi.RSSI()),
                    static_cast<unsigned>(WiFi.channel()), WiFi.BSSIDstr().c_str(),
-                   static_cast<unsigned long>(millis() / 1000), FW_VERSION,
-                   reset_name(esp_reset_reason()), ota_failed(),
-                   static_cast<unsigned>(outbox_count()), static_cast<long long>(now_ns));
-  if (n2_heard && millis() - n2_heard_ms < STATUS_MS && n > 0 && n < static_cast<int>(sizeof lines)) {
-    const Node &n2 = node_of(Role::n2);
-    const Report &r = n2_report;
-    snprintf(lines + n, sizeof lines - n,
-             "status,node=%s,area=%s battery_mv=%ui,usb=%s,rssi=%di,uptime_s=%lui,fw=\"%s\",reset=\"%s\","
-             "ota_failed=\"%s\" %lld\n",
-             n2.name, n2.area, r.battery_mv, r.usb ? "true" : "false", n2_rssi,
-             static_cast<unsigned long>(r.uptime_s), r.fw, reset_name(r.reset), r.ota_failed,
-             static_cast<long long>(wall_ns_at(n2_heard_ms)));
+                   static_cast<unsigned long>(millis() / 1000), FW_VERSION, reset_name(esp_reset_reason()),
+                   ota_failed(), static_cast<unsigned>(outbox_count()), static_cast<long long>(now_ns));
+  for (Role role : {Role::n2, Role::n3}) {
+    const Heard &h = heard[static_cast<int>(role)];
+    if (!h.any || millis() - h.at_ms >= STATUS_MS || n <= 0 || n >= static_cast<int>(sizeof lines)) continue;
+    const Report &r = h.report;
+    n += status_line(lines + n, sizeof lines - n, node_of(role), r.battery_mv, r.usb, h.rssi, r.uptime_s, r.fw,
+                     reset_name(r.reset), r.ota_failed, wall_ns_at(h.at_ms));
   }
   outbox_add_lines(n1, lines);
   Serial.print(lines);

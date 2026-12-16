@@ -10,10 +10,12 @@
 #include "node.h"
 #include "provisioning.h"
 
-constexpr uint8_t REPORT_FORMAT = 2;
+constexpr uint8_t REPORT_FORMAT = 3;
+constexpr uint8_t DOOR_NONE = 0xff;  // a report from a node without a door
 
-// N2 or N3 to N1, once a second: the frames since the last report and the
-// sender's status. N1 stamps it on arrival; age_ms places the frames in time.
+// N2 or N3 to N1: N2 once a second with the frames since its last report,
+// N3 when it wakes. N1 stamps each on arrival; age_ms places the frames in
+// time.
 struct __attribute__((packed)) Report {
   uint8_t format;  // REPORT_FORMAT
   uint8_t bands;   // the sender's BAND_COUNT
@@ -27,6 +29,8 @@ struct __attribute__((packed)) Report {
   char fw[16];
   char ota_failed[16];
   int16_t level[FRAME_RATE][BAND_COUNT];
+  uint8_t door;        // N3: 1 open, 0 closed; others DOOR_NONE
+  uint8_t door_event;  // 1: an edge or a heartbeat, for a door line
 };
 static_assert(sizeof(Report) <= 250, "an ESP-NOW packet carries at most 250 bytes");
 
