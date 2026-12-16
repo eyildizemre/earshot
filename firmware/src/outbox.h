@@ -1,5 +1,5 @@
 // N1's messages for the server, kept in PSRAM until the broker acknowledges
-// them, so an outage of about an hour loses nothing; past that the oldest go
+// them, so an outage of about 50 minutes loses nothing; past that the oldest go
 // first. Each message is one node's lines for earshot/<node>. Bands are kept
 // as levels and written out as lines when sent.
 

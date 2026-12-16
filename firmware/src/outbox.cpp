@@ -7,8 +7,8 @@
 
 #include "uplink.h"
 
-constexpr size_t TEXT_MAX = 500;
-constexpr size_t SLOTS = 8192;  // 4 MB: 2 messages a second, over an hour
+constexpr size_t TEXT_MAX = 640;  // an event line with 8 bands fits
+constexpr size_t SLOTS = 6400;    // ~4 MB: 2 messages a second for about 50 minutes
 constexpr uint32_t ACK_TIMEOUT_MS = 10000;
 
 struct Slot {

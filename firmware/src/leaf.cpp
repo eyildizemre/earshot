@@ -14,12 +14,16 @@
 constexpr uint32_t REPORT_MS = 2000;  // the longest gap between reports, frames or not
 constexpr int FAILS_BEFORE_SEARCH = 3;
 constexpr uint32_t WIFI_JOIN_TIMEOUT_MS = 30000;
+constexpr uint32_t LED_STALE_MS = 10000;  // without N1's answers the verdict is stale: LED off
+constexpr uint8_t LED_PIN = D3;
 
 static const Secrets *keys = nullptr;
 static Report pending = {};      // frames collected for the next report
 static uint32_t last_end_ms = 0;  // when the last frame in pending ended
 static uint32_t last_sent_ms = 0;
 static int fails_in_row = 0;
+static bool has_led = false;
+static uint32_t last_answer_ms = 0;
 
 static void fill_status(Report &report) {
   report.format = REPORT_FORMAT;
@@ -107,6 +111,8 @@ static void install_over_wifi(const Release &release) {
 
 static void on_answer(const Answer &answer) {
   ota_confirm();  // N1 answered: this version works
+  last_answer_ms = millis();
+  if (has_led) digitalWrite(LED_PIN, answer.led ? HIGH : LOW);
   Release release = {};
   memcpy(release.version, answer.ota_version, sizeof release.version);
   release.version[sizeof release.version - 1] = '\0';
@@ -118,7 +124,12 @@ void leaf_setup(const Node &self, const Secrets &secrets) {
   keys = &secrets;
   WiFi.mode(WIFI_STA);  // the radio on, no network joined
   if (!link_begin(secrets) || !link_add_peer(Role::n1, secrets)) Serial.println("esp-now: setup failed");
-  if (self.role == Role::n2 && !audio_begin()) Serial.println("audio: I2S setup failed");
+  if (self.role == Role::n2) {
+    has_led = true;
+    pinMode(LED_PIN, OUTPUT);
+    digitalWrite(LED_PIN, LOW);
+    if (!audio_begin()) Serial.println("audio: I2S setup failed");
+  }
   search_channel();
 }
 
@@ -136,4 +147,5 @@ void leaf_loop() {
     memcpy(&answer, packet.data, sizeof answer);
     on_answer(answer);
   }
+  if (has_led && millis() - last_answer_ms >= LED_STALE_MS) digitalWrite(LED_PIN, LOW);
 }

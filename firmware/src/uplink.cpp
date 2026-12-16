@@ -9,7 +9,7 @@
 constexpr char BROKER_URI[] = "wss://earshot-mqtt.eyildizemre.com:443/";
 constexpr char USER[] = "n1";
 constexpr int KEEPALIVE_S = 60;  // Cloudflare drops WebSockets idle for ~100 s
-constexpr const char *SUBSCRIPTIONS[] = {"ota/latest"};
+constexpr const char *SUBSCRIPTIONS[] = {"ota/latest", "config/n1"};
 
 static esp_mqtt_client_handle_t mqtt;
 static QueueHandle_t messages;
