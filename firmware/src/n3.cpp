@@ -4,7 +4,8 @@
 // break the door may not move for weeks, and without one "closed" and "dead"
 // look the same. Each wake sends the door's state at once; N1 stamps it.
 // While a USB host is connected it stays awake and polls the door instead,
-// so it can be flashed and provisioned.
+// so it can be flashed and provisioned. Only a power-on or a reset looks for
+// a host: to work on N3 over USB, plug it in and press reset.
 
 #include <Arduino.h>
 #include <driver/rtc_io.h>
@@ -22,7 +23,7 @@
 constexpr gpio_num_t REED = static_cast<gpio_num_t>(D1);
 constexpr time_t HEARTBEAT_S = 3 * 3600;
 constexpr uint32_t ANSWER_WAIT_MS = 300;
-constexpr uint32_t USB_WAIT_MS = 4000;  // after a wake the host takes a few seconds to see the board again
+constexpr uint32_t USB_WAIT_MS = 4000;  // after a reset the host takes a few seconds to see the board again
 constexpr uint32_t STATUS_MS = 10000;   // awake on USB: a report this often keeps N1's answers coming
 // The USB check watches the host's start-of-frame packets and can read
 // "unplugged" for a moment on a healthy link: N3 sleeps only after USB has
@@ -86,10 +87,14 @@ void n3_setup(const Node &self, const Secrets &secrets) {
   }
   send_report(true);  // every wake is an edge, a heartbeat or a power-on
 
-  // A new version must confirm before its first deep sleep: waking counts as
-  // a reset, and an unconfirmed version would roll back. Until then N3 stays
-  // awake and keeps asking, like on USB.
-  if (!usb_host_within(USB_WAIT_MS) && !ota_unconfirmed()) deep_sleep();
+  // Waiting for a host keeps the radio on for seconds, and every door movement
+  // is a wake: after one N3 goes straight back to sleep, unless USB is already
+  // there. A new version must confirm before its first deep sleep: waking
+  // counts as a reset, and an unconfirmed version would roll back. Until then
+  // N3 stays awake and keeps asking, like on USB.
+  const bool from_sleep = esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;
+  const bool on_host = from_sleep ? on_usb() : usb_host_within(USB_WAIT_MS);
+  if (!on_host && !ota_unconfirmed()) deep_sleep();
 }
 
 void n3_loop() {
