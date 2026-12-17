@@ -23,9 +23,11 @@ constexpr uint8_t LED_PIN = D3;
 constexpr uint32_t POWER_STEADY_MS = 3000;  // USB present or gone this long before it counts
 constexpr uint32_t TELL_N2_MS = 10000;      // how long N1 keeps telling N2 to sleep before it sleeps
 constexpr uint32_t RSSI_CHECK_MS = 60000;
-constexpr int WEAK_RSSI = -70;
-constexpr int WEAK_CHECKS_BEFORE_SCAN = 5;
-constexpr int BETTER_BY_DB = 10;
+constexpr int RSSI_WINDOW = 5;  // readings averaged before a scan
+// In the dorm a weak access point averages -71 dBm or worse over five
+// readings, the good one -70 or better.
+constexpr int WEAK_MEAN_RSSI = -68;
+constexpr int BETTER_BY_DB = 8;
 constexpr uint32_t SCAN_MS_PER_CHANNEL = 120;  // about 1.5 s for all channels
 
 static const Secrets *keys = nullptr;
@@ -303,14 +305,16 @@ static void confirm_when_working() {
 
 // The network has several access points, and N1 stays on the one it joined,
 // however weak it becomes; a weak one cannot carry the uplink. The signal is
-// read once a minute, and after five weak readings in a row N1 scans for the
-// network. Only an access point at least 10 dB stronger is worth the
+// read once a minute, and when the last five readings average weak, N1 scans
+// for the network. Only an access point at least 8 dB stronger is worth the
 // reconnect, which rejoins the strongest one by itself (all-channel scan,
 // sorted by signal). A scan takes N1 off its channel, and N2's reports sent
-// meanwhile are lost, so a single dip never starts one.
+// meanwhile are lost: the average keeps a single dip from starting one, and
+// after a scan five new readings are needed.
 static void roam() {
   static uint32_t last_check = 0;
-  static int weak_checks = 0;
+  static int readings[RSSI_WINDOW];
+  static int count = 0;  // readings since the last scan or disconnect
   const int16_t found = WiFi.scanComplete();
   if (found >= 0) {
     int best = -127;
@@ -321,9 +325,16 @@ static void roam() {
   }
   if (found == WIFI_SCAN_RUNNING || millis() - last_check < RSSI_CHECK_MS) return;
   last_check = millis();
-  weak_checks = WiFi.isConnected() && WiFi.RSSI() < WEAK_RSSI ? weak_checks + 1 : 0;
-  if (weak_checks < WEAK_CHECKS_BEFORE_SCAN) return;
-  weak_checks = 0;
+  if (!WiFi.isConnected()) {
+    count = 0;
+    return;
+  }
+  readings[count % RSSI_WINDOW] = WiFi.RSSI();
+  if (++count < RSSI_WINDOW) return;
+  int sum = 0;
+  for (int reading : readings) sum += reading;
+  if (sum >= WEAK_MEAN_RSSI * RSSI_WINDOW) return;
+  count = 0;
   WiFi.scanNetworks(true, false, false, SCAN_MS_PER_CHANNEL, 0, keys->wifi_ssid);
 }
 
