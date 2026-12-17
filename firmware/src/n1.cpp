@@ -22,6 +22,11 @@ constexpr uint32_t TICK_MS = 1000;  // one comparison a second
 constexpr uint8_t LED_PIN = D3;
 constexpr uint32_t POWER_STEADY_MS = 3000;  // USB present or gone this long before it counts
 constexpr uint32_t TELL_N2_MS = 10000;      // how long N1 keeps telling N2 to sleep before it sleeps
+constexpr uint32_t RSSI_CHECK_MS = 60000;
+constexpr int WEAK_RSSI = -70;
+constexpr int WEAK_CHECKS_BEFORE_SCAN = 5;
+constexpr int BETTER_BY_DB = 10;
+constexpr uint32_t SCAN_MS_PER_CHANNEL = 120;  // about 1.5 s for all channels
 
 static const Secrets *keys = nullptr;
 static Release latest = {};  // the server's last announcement
@@ -296,6 +301,32 @@ static void confirm_when_working() {
   }
 }
 
+// The network has several access points, and N1 stays on the one it joined,
+// however weak it becomes; a weak one cannot carry the uplink. The signal is
+// read once a minute, and after five weak readings in a row N1 scans for the
+// network. Only an access point at least 10 dB stronger is worth the
+// reconnect, which rejoins the strongest one by itself (all-channel scan,
+// sorted by signal). A scan takes N1 off its channel, and N2's reports sent
+// meanwhile are lost, so a single dip never starts one.
+static void roam() {
+  static uint32_t last_check = 0;
+  static int weak_checks = 0;
+  const int16_t found = WiFi.scanComplete();
+  if (found >= 0) {
+    int best = -127;
+    for (int i = 0; i < found; i++) best = max(best, static_cast<int>(WiFi.RSSI(static_cast<uint8_t>(i))));
+    WiFi.scanDelete();
+    if (WiFi.isConnected() && best >= WiFi.RSSI() + BETTER_BY_DB) WiFi.reconnect();
+    return;
+  }
+  if (found == WIFI_SCAN_RUNNING || millis() - last_check < RSSI_CHECK_MS) return;
+  last_check = millis();
+  weak_checks = WiFi.isConnected() && WiFi.RSSI() < WEAK_RSSI ? weak_checks + 1 : 0;
+  if (weak_checks < WEAK_CHECKS_BEFORE_SCAN) return;
+  weak_checks = 0;
+  WiFi.scanNetworks(true, false, false, SCAN_MS_PER_CHANNEL, 0, keys->wifi_ssid);
+}
+
 void n1_setup(const Secrets &secrets) {
   keys = &secrets;
   WiFi.mode(WIFI_STA);
@@ -351,6 +382,7 @@ void n1_loop() {
     add_status();
   }
   outbox_service();
+  roam();
 
   confirm_when_working();
   if (uplink_connected() && ota_wanted(latest)) ota_install(latest);
