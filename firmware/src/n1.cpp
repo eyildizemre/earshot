@@ -356,6 +356,45 @@ static void watch_power() {
   }
 }
 
+// N1's links to the server, so that an outage can be told apart afterwards:
+// Wi-Fi down (`wifi=false`), or Wi-Fi up without the broker (`mqtt=false`:
+// the internet or the server), beside a power cut (`power`). Changes wait in
+// RAM until both links are up and the clock is set, so a long outage, which
+// can fill the outbox, still keeps its start:
+//   link,node=n1,area=room1 wifi=true,mqtt=false 1797370200000000000
+struct LinkChange {
+  uint32_t at_ms;
+  bool wifi;
+  bool mqtt;
+};
+constexpr int LINK_CHANGES_MAX = 16;
+
+static void watch_links() {
+  static bool wifi = false, mqtt = false;  // neither at boot
+  static LinkChange changes[LINK_CHANGES_MAX];
+  static int count = 0;
+  const bool now_wifi = WiFi.isConnected();
+  const bool now_mqtt = uplink_connected();
+  if (now_wifi != wifi || now_mqtt != mqtt) {
+    wifi = now_wifi;
+    mqtt = now_mqtt;
+    // A long outage that flaps fills the list: the newest change then
+    // replaces the last one, and the outage's start stays.
+    changes[count < LINK_CHANGES_MAX ? count++ : LINK_CHANGES_MAX - 1] = {millis(), wifi, mqtt};
+  }
+  if (count == 0 || !wifi || !mqtt || wall_ns_at(millis()) == 0) return;
+  const Node &n1 = node_of(Role::n1);
+  for (int i = 0; i < count; i++) {
+    char line[96];
+    snprintf(line, sizeof line, "link,node=%s,area=%s wifi=%s,mqtt=%s %lld\n", n1.name, n1.area,
+             changes[i].wifi ? "true" : "false", changes[i].mqtt ? "true" : "false",
+             static_cast<long long>(wall_ns_at(changes[i].at_ms)));
+    outbox_add_lines(n1, line);
+    Serial.print(line);
+  }
+  count = 0;
+}
+
 // Without its outbox N1 sends nothing, so such a version never confirms and
 // rolls back.
 static void confirm_when_working() {
@@ -438,6 +477,8 @@ void n1_loop() {
     uplink_begin(*keys);
     uplink_started = true;
   }
+
+  watch_links();
 
   Message message;
   while (uplink_receive(message)) on_message(message);
