@@ -1,6 +1,7 @@
 // The microphone and the per-band levels a node sends: BAND_COUNT bands
 // (bands.h) at FRAME_RATE frames a second. These two numbers are the privacy
-// bound, chosen by the vocoder test (docs/scratch/firmware-design.md, s.1).
+// bound, chosen by the vocoder test and the frame-rate test
+// (docs/scratch/firmware-design.md, s.1).
 
 #pragma once
 
@@ -9,7 +10,7 @@
 #include "bands.h"
 #include "radio.h"
 
-constexpr int FRAME_RATE = 10;
+constexpr int FRAME_RATE = 5;
 constexpr uint32_t FRAME_MS = 1000 / FRAME_RATE;
 constexpr int16_t LEVEL_FLOOR = -1200;  // -120.0 dBFS: line protocol cannot carry -inf
 static_assert(FRAME_MS <= 255, "cut_ms must fit a byte");

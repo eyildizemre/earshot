@@ -33,7 +33,7 @@ ufw.
 N1 publishes for all three nodes under `earshot/<node>` (`n1`, `n2`, `n3`):
 InfluxDB line protocol, several lines per message, each line with the node
 and its area as tags and a nanosecond timestamp. A second of one node's
-bands is one message of ten lines; a status line comes once a minute:
+bands is one message of five lines; a status line comes once a minute:
 
 ```
 bands,node=n2,area=kitchen b125=-52.4,b250=-47.1,b500=-44.8,b1k=-46.2,b2k=-51.9,b4k=-58.3,seq=48213i 1797370200000000000
