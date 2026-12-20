@@ -42,6 +42,7 @@ RTC_DATA_ATTR static bool in_cut = false;
 RTC_DATA_ATTR static int64_t cut_start_ns = 0;  // 0 when the clock was not set yet
 static bool saving = false;  // N1's cell is low: N2 is told to sleep
 static uint32_t saving_since = 0;
+static bool outbox_ready = false;
 
 static Config config = config_defaults();
 static bool config_line_due = true;  // each config N1 loads is written once
@@ -355,10 +356,12 @@ static void watch_power() {
   }
 }
 
+// Without its outbox N1 sends nothing, so such a version never confirms and
+// rolls back.
 static void confirm_when_working() {
   static bool checked = false;
   static uint32_t last_check = 0;
-  if (!ota_unconfirmed() || !uplink_connected()) return;
+  if (!outbox_ready || !ota_unconfirmed() || !uplink_connected()) return;
   if (checked && millis() - last_check < REACHABILITY_RETRY_MS) return;
   checked = true;
   last_check = millis();
@@ -419,7 +422,8 @@ void n1_setup(const Secrets &secrets) {
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
 
-  if (!outbox_begin()) Serial.println("outbox: no PSRAM");
+  outbox_ready = outbox_begin();
+  if (!outbox_ready) Serial.println("outbox: not enough PSRAM");
   if (!audio_begin(true)) Serial.println("audio: I2S setup failed");
   // ESP-NOW follows the channel of the access point N1 joins.
   if (!link_begin(secrets) || !link_add_peer(Role::n2, secrets) || !link_add_peer(Role::n3, secrets)) {
