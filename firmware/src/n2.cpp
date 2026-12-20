@@ -30,6 +30,7 @@ static void take_frame(const Frame &frame) {
   if (pending.frames > 0 && frame.seq != pending.seq + pending.frames) send_pending();  // a gap: frames must be consecutive
   if (pending.frames == 0) pending.seq = frame.seq;
   memcpy(pending.level[pending.frames], frame.level, sizeof frame.level);
+  pending.cut_ms[pending.frames] = frame.cut_ms;
   pending.frames++;
   last_end_ms = frame.end_ms;
   if (pending.frames == FRAME_RATE) send_pending();
@@ -44,7 +45,7 @@ void n2_setup(const Node &self, const Secrets &secrets) {
     const uint32_t start = millis();
     while (!leaf_take_answers() && millis() - start < ANSWER_WAIT_MS) delay(5);
   }
-  if (!audio_begin()) Serial.println("audio: I2S setup failed");
+  if (!audio_begin(false)) Serial.println("audio: I2S setup failed");
 }
 
 void n2_loop() {

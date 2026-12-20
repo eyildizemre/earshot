@@ -16,6 +16,7 @@ struct BandsBlock {
   uint32_t seq;      // the first frame's counter
   uint8_t frames;
   int16_t level[FRAME_RATE][BAND_COUNT];
+  uint8_t cut_ms[FRAME_RATE];
 };
 
 bool outbox_begin();

@@ -1,8 +1,12 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <esp_system.h>
+#include <math.h>
+#include <stddef.h>
 #include <string.h>
 #include <sys/time.h>
+
+#include <algorithm>
 
 #include "audio.h"
 #include "board.h"
@@ -112,13 +116,16 @@ static void add_door(const Node &node, bool open, uint32_t at_ms) {
   Serial.print(line);
 }
 
+// From a node on another format only the status is read (link.h).
 static void take_report(const Packet &packet) {
-  Report report;
-  if (packet.len < sizeof report || packet.data[0] != REPORT_FORMAT) return;
-  memcpy(&report, packet.data, sizeof report);
+  if (packet.len < offsetof(Report, door) || packet.data[0] < OLDEST_REPORT_FORMAT) return;
+  const bool current = packet.data[0] == REPORT_FORMAT && packet.len >= sizeof(Report);
+  Report report = {};
+  memcpy(&report, packet.data, current ? sizeof report : offsetof(Report, door));
   report.fw[sizeof report.fw - 1] = '\0';
   report.ota_failed[sizeof report.ota_failed - 1] = '\0';
   heard[static_cast<int>(packet.from)] = {true, report, packet.rssi, packet.at_ms};
+  if (!current) return;
   if (report.door_event && report.door != DOOR_NONE) add_door(node_of(packet.from), report.door, packet.at_ms);
 
   if (report.bands != BAND_COUNT || report.frames == 0 || report.frames > FRAME_RATE) return;
@@ -133,12 +140,16 @@ static void take_report(const Packet &packet) {
   block.frames = report.frames;
   block.first_ns = arrived_ns - (static_cast<int64_t>(report.age_ms) + report.frames * FRAME_MS) * 1000000LL;
   memcpy(block.level, report.level, sizeof block.level);
+  memcpy(block.cut_ms, report.cut_ms, sizeof block.cut_ms);
   outbox_add_bands(node_of(packet.from), block);
 }
 
 static void on_packet(const Packet &packet) {
   if (packet.from == Role::n1) return;
   const Answer answer = answer_for_leaf();
+  // Set for a while, the delay tells receiving from answering apart in the
+  // radio profile.
+  while (millis() - packet.at_ms < static_cast<uint32_t>(config.answer_delay_ms)) delay(1);
   link_send(packet.from, &answer, sizeof answer);
   take_report(packet);
 }
@@ -153,6 +164,7 @@ static void take_frame(const Frame &frame) {
     block.first_ns = wall_ns_at(frame.end_ms) - static_cast<int64_t>(FRAME_MS) * 1000000LL;
   }
   memcpy(block.level[block.frames], frame.level, sizeof frame.level);
+  block.cut_ms[block.frames] = frame.cut_ms;
   block.frames++;
   if (block.frames < FRAME_RATE) return;
   if (block.first_ns > 0) outbox_add_bands(node_of(Role::n1), block);
@@ -192,6 +204,60 @@ static void add_status() {
   }
   outbox_add_lines(n1, lines);
   Serial.print(lines);
+}
+
+// The median bin of what was measured, the profile's reference: the
+// disturbance fills only a few of the bins.
+static float median_bin(const float (&sum)[PROFILE_BINS], const uint16_t (&count)[PROFILE_BINS]) {
+  float mean[PROFILE_BINS];
+  int n = 0;
+  for (int i = 0; i < PROFILE_BINS; i++) {
+    if (count[i] > 0) mean[n++] = sum[i] / count[i];
+  }
+  if (n == 0) return 0.0f;
+  std::nth_element(mean, mean + n / 2, mean + n);
+  return mean[n / 2];
+}
+
+// N1's radio profile of the last minute (audio.h), one line per kind of mark
+// and stage: `raw` as measured, `kept` over the sub-blocks the cut keeps.
+// Each bin in dB over the median `raw` bin; a bin without sub-blocks stays
+// empty:
+//   radio,node=n1,area=room1,kind=rx,stage=raw marks=60i,b125="0.2,-0.1,...",b250="..." 1797370200000000000
+static void add_radio_profile() {
+  static RadioProfile p;
+  audio_take_profile(p);
+  const int64_t now_ns = wall_ns_at(millis());
+  if (now_ns == 0) return;
+  const Node &n1 = node_of(Role::n1);
+  for (int kind = 0; kind < RADIO_KINDS; kind++) {
+    if (p.marks[kind] == 0) continue;
+    for (const bool raw : {true, false}) {
+      const auto &sum = raw ? p.raw[kind] : p.kept[kind];
+      const auto &count = raw ? p.raw_n[kind] : p.kept_n[kind];
+      char line[640];
+      int n = snprintf(line, sizeof line, "radio,node=%s,area=%s,kind=%s,stage=%s marks=%ui", n1.name, n1.area,
+                       kind == static_cast<int>(RadioKind::rx) ? "rx" : "tx", raw ? "raw" : "kept", p.marks[kind]);
+      for (int b = 0; b < PROFILE_BANDS && n > 0 && n < static_cast<int>(sizeof line); b++) {
+        const float ref = median_bin(p.raw[kind][b], p.raw_n[kind]);
+        n += snprintf(line + n, sizeof line - n, ",%s=\"", BAND_NAMES[b]);
+        for (int i = 0; i < PROFILE_BINS && n > 0 && n < static_cast<int>(sizeof line); i++) {
+          const char *sep = i > 0 ? "," : "";
+          if (count[i] == 0 || ref <= 0.0f || sum[b][i] <= 0.0f) {
+            n += snprintf(line + n, sizeof line - n, "%s", sep);
+          } else {
+            const float db = 10.0f * log10f(sum[b][i] / count[i] / ref);
+            n += snprintf(line + n, sizeof line - n, "%s%.1f", sep, std::max(-99.9f, std::min(99.9f, db)));
+          }
+        }
+        if (n > 0 && n < static_cast<int>(sizeof line)) n += snprintf(line + n, sizeof line - n, "\"");
+      }
+      if (n > 0 && n < static_cast<int>(sizeof line)) {
+        snprintf(line + n, sizeof line - n, " %lld\n", static_cast<long long>(now_ns));
+        outbox_add_lines(n1, line);
+      }
+    }
+  }
 }
 
 // Written at the start and again at the end, with the same timestamp:
@@ -354,7 +420,7 @@ void n1_setup(const Secrets &secrets) {
   digitalWrite(LED_PIN, LOW);
 
   if (!outbox_begin()) Serial.println("outbox: no PSRAM");
-  if (!audio_begin()) Serial.println("audio: I2S setup failed");
+  if (!audio_begin(true)) Serial.println("audio: I2S setup failed");
   // ESP-NOW follows the channel of the access point N1 joins.
   if (!link_begin(secrets) || !link_add_peer(Role::n2, secrets) || !link_add_peer(Role::n3, secrets)) {
     Serial.println("esp-now: setup failed");
@@ -391,6 +457,7 @@ void n1_loop() {
   if (millis() - last_status >= STATUS_MS) {
     last_status = millis();
     add_status();
+    add_radio_profile();
   }
   outbox_service();
   roam();

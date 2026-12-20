@@ -19,6 +19,7 @@ constexpr uint32_t SETTLE_MS = 1500;
 constexpr float MIN_SPREAD_DB = 0.3f;
 constexpr int NEARMISS_MAX = 10;
 constexpr int QUEUE = 8;
+constexpr int ANSWER_DELAY_MAX_MS = 200;  // N3 waits 300 ms for an answer
 
 // ---- Config ----
 
@@ -37,6 +38,7 @@ Config config_defaults() {
   // The scale of the two-node bench log's broadband threshold; per-band
   // values come from the mounted boxes.
   for (float &r : c.r_min) r = 0.7f;
+  c.answer_delay_ms = 0;
   return c;
 }
 
@@ -59,7 +61,8 @@ bool config_parse(const char *json, Config &out) {
             read_field(doc, "nearmiss_s", c.nearmiss_s, 5, 300) &&
             read_field(doc, "min_diff_db", c.min_diff_db, 0.0f, 60.0f) &&
             read_field(doc, "bands_min", c.bands_min, 1, BAND_COUNT) && read_field(doc, "end_s", c.end_s, 1, 60) &&
-            read_field(doc, "led_s", c.led_s, 0, 600);
+            read_field(doc, "led_s", c.led_s, 0, 600) &&
+            read_field(doc, "answer_delay_ms", c.answer_delay_ms, 0, ANSWER_DELAY_MAX_MS);
   // r_min: one number for every band, or one per band.
   JsonVariant r_min = doc["r_min"];
   if (r_min.is<float>()) {
@@ -83,9 +86,9 @@ void config_line(const Config &c, char *out, size_t size) {
   const Node &n1 = node_of(Role::n1);
   int n = snprintf(out, size,
                    "config,node=%s,area=%s version=%di,window_s=%di,lag=%di,hold=%di,nearmiss_k=%di,nearmiss_s=%di,"
-                   "min_diff_db=%.1f,bands_min=%di,end_s=%di,led_s=%di",
+                   "min_diff_db=%.1f,bands_min=%di,end_s=%di,led_s=%di,answer_delay_ms=%di",
                    n1.name, n1.area, c.version, c.window_s, c.lag, c.hold, c.nearmiss_k, c.nearmiss_s,
-                   c.min_diff_db, c.bands_min, c.end_s, c.led_s);
+                   c.min_diff_db, c.bands_min, c.end_s, c.led_s, c.answer_delay_ms);
   for (int b = 0; b < BAND_COUNT && n > 0 && static_cast<size_t>(n) < size; b++) {
     n += snprintf(out + n, size - n, ",r_%s=%.2f", BAND_NAMES[b], c.r_min[b]);
   }

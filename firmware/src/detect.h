@@ -31,6 +31,7 @@ struct Config {
   int end_s;      // an event ends after this long without a match
   int led_s;      // the LED stays lit this long after the event
   float r_min[BAND_COUNT];
+  int answer_delay_ms;  // N1 answers N2 and N3 this long after a report (radio profile)
 };
 
 Config config_defaults();

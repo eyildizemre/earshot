@@ -61,8 +61,8 @@ void outbox_add_lines(const Node &node, const char *lines) {
   if (slot != nullptr) strlcpy(slot->text, lines, TEXT_MAX);
 }
 
-// One line per frame:
-//   bands,node=n2,area=kitchen b125=-52.4,b250=-47.1,...,seq=48213i 1797370200000000000
+// One line per frame, with `cut` only on a frame the radio disturbed:
+//   bands,node=n2,area=kitchen b125=-52.4,b250=-47.1,...,seq=48213i,cut=55i 1797370200000000000
 static void format_bands(const Node &node, const BandsBlock &block, char *out, size_t size) {
   size_t n = 0;
   for (int f = 0; f < block.frames && n < size; f++) {
@@ -72,10 +72,9 @@ static void format_bands(const Node &node, const BandsBlock &block, char *out, s
       n += snprintf(out + n, size - n, "%s=%s%d.%d,", BAND_NAMES[b], v < 0 ? "-" : "", abs(v) / 10, abs(v) % 10);
     }
     const int64_t time_ns = block.first_ns + static_cast<int64_t>(f) * FRAME_MS * 1000000LL;
-    if (n < size) {
-      n += snprintf(out + n, size - n, "seq=%lui %lld\n", static_cast<unsigned long>(block.seq + f),
-                    static_cast<long long>(time_ns));
-    }
+    if (n < size) n += snprintf(out + n, size - n, "seq=%lui", static_cast<unsigned long>(block.seq + f));
+    if (n < size && block.cut_ms[f] > 0) n += snprintf(out + n, size - n, ",cut=%ui", block.cut_ms[f]);
+    if (n < size) n += snprintf(out + n, size - n, " %lld\n", static_cast<long long>(time_ns));
   }
 }
 

@@ -41,7 +41,9 @@ status,node=n2,area=kitchen battery_mv=3712i,usb=false,rssi=-48i,uptime_s=3600i,
 ```
 
 Levels are uncalibrated dBFS, floored at -120. `seq` counts a node's
-frames; its gaps show lost ESP-NOW packets. Every measurement is described
+frames; its gaps show lost ESP-NOW packets. `cut`, only on some frames, is
+the milliseconds of the frame left out for the node's own radio, which
+disturbs the lowest bands; the levels are the rest's. Every measurement is described
 in `docs/scratch/firmware-design.md`, section 6. Telegraf passes lines
 through unparsed, so new measurements and fields need no server change; a
 field's type, once written, must not change.

@@ -10,12 +10,15 @@
 #include "node.h"
 #include "provisioning.h"
 
-constexpr uint8_t REPORT_FORMAT = 3;
+constexpr uint8_t REPORT_FORMAT = 4;
+constexpr uint8_t OLDEST_REPORT_FORMAT = 3;  // the oldest with the same fields before `door`
 constexpr uint8_t DOOR_NONE = 0xff;  // a report from a node without a door
 
 // N2 or N3 to N1: N2 once a second with the frames since its last report,
 // N3 when it wakes. N1 stamps each on arrival; age_ms places the frames in
-// time.
+// time. Formats from OLDEST_REPORT_FORMAT on share the fields before `door`,
+// so N1 reads the status of a node on another format; `door` comes before
+// the frames so that its place does not depend on FRAME_RATE.
 struct __attribute__((packed)) Report {
   uint8_t format;  // REPORT_FORMAT
   uint8_t bands;   // the sender's BAND_COUNT
@@ -28,9 +31,10 @@ struct __attribute__((packed)) Report {
   uint8_t reset;  // esp_reset_reason_t
   char fw[16];
   char ota_failed[16];
-  int16_t level[FRAME_RATE][BAND_COUNT];
   uint8_t door;        // N3: 1 open, 0 closed; others DOOR_NONE
   uint8_t door_event;  // 1: an edge or a heartbeat, for a door line
+  int16_t level[FRAME_RATE][BAND_COUNT];
+  uint8_t cut_ms[FRAME_RATE];  // Frame::cut_ms
 };
 static_assert(sizeof(Report) <= 250, "an ESP-NOW packet carries at most 250 bytes");
 
