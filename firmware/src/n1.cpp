@@ -18,6 +18,7 @@
 #include "roles.h"
 #include "uplink.h"
 #include "version.h"
+#include "wlan.h"
 
 constexpr uint32_t REACHABILITY_RETRY_MS = 30000;
 constexpr uint32_t STATUS_MS = 60000;
@@ -26,13 +27,6 @@ constexpr uint32_t TICK_MS = 1000;  // one comparison a second
 constexpr uint8_t LED_PIN = D3;
 constexpr uint32_t POWER_STEADY_MS = 3000;  // USB present or gone this long before it counts
 constexpr uint32_t TELL_N2_MS = 10000;      // how long N1 keeps telling N2 to sleep before it sleeps
-constexpr uint32_t RSSI_CHECK_MS = 60000;
-constexpr int RSSI_WINDOW = 5;  // readings averaged before a scan
-// In the dorm a weak access point averages -71 dBm or worse over five
-// readings, the good one -70 or better.
-constexpr int WEAK_MEAN_RSSI = -68;
-constexpr int BETTER_BY_DB = 8;
-constexpr uint32_t SCAN_MS_PER_CHANNEL = 120;  // about 1.5 s for all channels
 
 static const Secrets *keys = nullptr;
 static Release latest = {};  // the server's last announcement
@@ -360,12 +354,14 @@ static void watch_power() {
 // Wi-Fi down (`wifi=false`), or Wi-Fi up without the broker (`mqtt=false`:
 // the internet or the server), beside a power cut (`power`). Changes wait in
 // RAM until both links are up and the clock is set, so a long outage, which
-// can fill the outbox, still keeps its start:
-//   link,node=n1,area=room1 wifi=true,mqtt=false 1797370200000000000
+// can fill the outbox, still keeps its start. While Wi-Fi is down, `reason` is
+// why it was lost (wifi_err_reason_t):
+//   link,node=n1,area=room1 wifi=false,mqtt=false,reason=4i 1797370200000000000
 struct LinkChange {
   uint32_t at_ms;
   bool wifi;
   bool mqtt;
+  uint8_t reason;
 };
 constexpr int LINK_CHANGES_MAX = 16;
 
@@ -380,14 +376,18 @@ static void watch_links() {
     mqtt = now_mqtt;
     // A long outage that flaps fills the list: the newest change then
     // replaces the last one, and the outage's start stays.
-    changes[count < LINK_CHANGES_MAX ? count++ : LINK_CHANGES_MAX - 1] = {millis(), wifi, mqtt};
+    changes[count < LINK_CHANGES_MAX ? count++ : LINK_CHANGES_MAX - 1] = {millis(), wifi, mqtt, 0};
   }
+  // The reason arrives a moment after the change shows.
+  if (!wifi && count > 0) changes[count - 1].reason = wlan_lost_reason();
   if (count == 0 || !wifi || !mqtt || wall_ns_at(millis()) == 0) return;
   const Node &n1 = node_of(Role::n1);
   for (int i = 0; i < count; i++) {
-    char line[96];
-    snprintf(line, sizeof line, "link,node=%s,area=%s wifi=%s,mqtt=%s %lld\n", n1.name, n1.area,
-             changes[i].wifi ? "true" : "false", changes[i].mqtt ? "true" : "false",
+    char reason[16] = "";
+    if (!changes[i].wifi) snprintf(reason, sizeof reason, ",reason=%ui", changes[i].reason);
+    char line[112];
+    snprintf(line, sizeof line, "link,node=%s,area=%s wifi=%s,mqtt=%s%s %lld\n", n1.name, n1.area,
+             changes[i].wifi ? "true" : "false", changes[i].mqtt ? "true" : "false", reason,
              static_cast<long long>(wall_ns_at(changes[i].at_ms)));
     outbox_add_lines(n1, line);
     Serial.print(line);
@@ -396,11 +396,12 @@ static void watch_links() {
 }
 
 // Without its outbox N1 sends nothing, so such a version never confirms and
-// rolls back.
+// rolls back. The same goes for one that cannot return after a Wi-Fi drop: the
+// first real drop comes only after the confirmation, so one is rehearsed here.
 static void confirm_when_working() {
   static bool checked = false;
   static uint32_t last_check = 0;
-  if (!outbox_ready || !ota_unconfirmed() || !uplink_connected()) return;
+  if (!outbox_ready || !ota_unconfirmed() || !uplink_connected() || !wlan_rehearse()) return;
   if (checked && millis() - last_check < REACHABILITY_RETRY_MS) return;
   checked = true;
   last_check = millis();
@@ -411,52 +412,9 @@ static void confirm_when_working() {
   }
 }
 
-// The network has several access points, and N1 stays on the one it joined,
-// however weak it becomes; a weak one cannot carry the uplink. The signal is
-// read once a minute, and when the last five readings average weak, N1 scans
-// for the network. Only an access point at least 8 dB stronger is worth the
-// reconnect, which rejoins the strongest one by itself (all-channel scan,
-// sorted by signal). A scan takes N1 off its channel, and N2's reports sent
-// meanwhile are lost: the average keeps a single dip from starting one, and
-// after a scan five new readings are needed.
-static void roam() {
-  static uint32_t last_check = 0;
-  static int readings[RSSI_WINDOW];
-  static int count = 0;  // readings since the last scan or disconnect
-  const int16_t found = WiFi.scanComplete();
-  if (found >= 0) {
-    int best = -127;
-    for (int i = 0; i < found; i++) best = max(best, static_cast<int>(WiFi.RSSI(static_cast<uint8_t>(i))));
-    WiFi.scanDelete();
-    if (WiFi.isConnected() && best >= WiFi.RSSI() + BETTER_BY_DB) WiFi.reconnect();
-    return;
-  }
-  if (found == WIFI_SCAN_RUNNING || millis() - last_check < RSSI_CHECK_MS) return;
-  last_check = millis();
-  if (!WiFi.isConnected()) {
-    count = 0;
-    return;
-  }
-  readings[count % RSSI_WINDOW] = WiFi.RSSI();
-  if (++count < RSSI_WINDOW) return;
-  int sum = 0;
-  for (int reading : readings) sum += reading;
-  if (sum >= WEAK_MEAN_RSSI * RSSI_WINDOW) return;
-  count = 0;
-  WiFi.scanNetworks(true, false, false, SCAN_MS_PER_CHANNEL, 0, keys->wifi_ssid);
-}
-
 void n1_setup(const Secrets &secrets) {
   keys = &secrets;
-  WiFi.mode(WIFI_STA);
-  // Modem sleep turns the radio off between beacons, and ESP-NOW packets
-  // that arrive meanwhile are lost. N1 is on USB, so it stays awake.
-  WiFi.setSleep(false);
-  // The default fast scan joins the first access point with the right name,
-  // however weak. Scan every channel, so the strongest one wins.
-  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(secrets.wifi_ssid);
+  wlan_begin(secrets.wifi_ssid);
   configTime(0, 0, "pool.ntp.org");
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW);
@@ -505,7 +463,7 @@ void n1_loop() {
     add_radio_profile();
   }
   outbox_service();
-  roam();
+  wlan_loop();
 
   confirm_when_working();
   if (uplink_connected() && ota_wanted(latest)) ota_install(latest);

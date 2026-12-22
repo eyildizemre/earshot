@@ -457,7 +457,7 @@ lost, and so is a door change while it sleeps; the next one carries the state (D
 
 ## D26 — 2026-12-17 — N1 leaves a weak access point
 
-**Status:** Implemented
+**Status:** Implemented; refined by D32 (where it goes after a drop)
 
 **Decision:** N1 reads its signal once a minute. When the last five readings average
 below -68 dBm, it looks for other access points and moves if one is at least 8 dB
@@ -550,7 +550,7 @@ whole frame.
 
 ## D30 — 2026-12-20 — N1 keeps six hours of data and records why it was cut off
 
-**Status:** Implemented; refines D25
+**Status:** Implemented; refines D25; refined by D32 (why Wi-Fi was lost)
 
 **Decision:** N1 keeps about six hours of unsent data in its memory, instead of about
 one. It also records when its links to the Wi-Fi network and to the broker go down and
@@ -583,3 +583,31 @@ D23.
 
 **Rejected:** wider gaps. At 10 minutes some groups last over two hours, and one answer
 about two hours says nothing about a single sound.
+
+---
+
+## D32 — 2026-12-23 — After a Wi-Fi drop N1 returns to the same access point first
+
+**Status:** Implemented; refines D26 and D30
+
+**Decision:**
+
+- When N1 loses Wi-Fi, it first tries the access point it was on. If that fails, it scans
+  every channel and joins the strongest, and goes on doing so until it is in.
+- N1 records the reason the network gives for each drop.
+- A new firmware version drops Wi-Fi once on purpose and confirms itself (D22) only after
+  it has come back.
+
+**Why:** Over two days, 92 of 97 drops came 30.6 or 31.2 minutes after N1 had joined. That
+regularity points to the network ending the connection on a timer, which N1 cannot
+prevent; the recorded reason will tell. What it can do is return quickly. Scanning every
+channel took N1 off the one N2 sends on, which cost a second or two of N2's frames each
+time, and now and then ended on a weak access point. The access point N1 has just left is
+still there.
+
+The Wi-Fi library's own reconnecting is not used: it gives up on reasons it does not know,
+which would leave N1 offline until its next restart. The first real drop comes half an
+hour after an update, long after the version has confirmed itself, so without the
+rehearsal a version that cannot come back would never be rolled back.
+
+**Rejected:** staying with one access point for good (it can disappear or grow weak, D26).
