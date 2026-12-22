@@ -22,10 +22,11 @@ The app is one more MQTT client of the server's broker (see
 - It connects over WebSocket with a persistent session, so questions
   published on `phone/questions` while the phone is away wait in the broker.
 - A visit connects, takes the waiting questions, publishes what is not yet
-  sent to `earshot/phone/selfreport`, and disconnects. Visits run every 15
-  minutes through WorkManager (its shortest period), on opening the app and
-  after an answer or a press of the button, and survive the app being swiped
-  away.
+  sent to `earshot/phone/selfreport`, and disconnects. Visits run on opening
+  the app, after an answer or a press of the button, and about every 15
+  minutes by an alarm, which also wakes a sleeping phone and survives the app
+  being swiped away. An hourly WorkManager job sets the alarm again after the
+  phone restarts.
 - A question covers one or more events close together, and its answer is
   written for each of them.
 - An answer can be corrected; each answer is a new line, and the latest one

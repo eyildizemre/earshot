@@ -1,13 +1,16 @@
 package com.eyildizemre.earshot
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
-import androidx.core.content.edit
 import android.content.Intent
+import android.os.SystemClock
 import android.util.Log
+import androidx.core.content.edit
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -17,9 +20,11 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -27,13 +32,18 @@ import kotlinx.coroutines.flow.StateFlow
 data class SyncStatus(val at: Instant? = null, val error: String? = null)
 
 /**
- * Visits the broker every 15 minutes (WorkManager's shortest period), and at
- * once when asked: on opening the app and when there is something to send. The
- * work survives the app being swiped away and the phone restarting.
+ * Visits the broker every 15 minutes or so, and at once when asked: on opening
+ * the app and when there is something to send.
+ *
+ * Each visit sets an alarm for the next, since only an alarm wakes a sleeping
+ * phone: WorkManager's jobs wait until the system sees fit, which on some
+ * phones is when the user next turns the screen on. An alarm does not survive
+ * a restart of the phone, so an hourly job starts the chain again.
  */
 object Sync {
     private const val TAG = "Sync"
     private const val PERIODIC = "poll"
+    private val INTERVAL: Duration = Duration.ofMinutes(15)
     private const val ONCE = "sync"
     private const val FILE = "sync"
 
@@ -49,10 +59,24 @@ object Sync {
         )
     }
 
-    /** Starts the periodic visits, unless they already run. */
+    /** Starts the hourly job, unless it already runs. */
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).setConstraints(online).build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS).setConstraints(online).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    private fun setAlarm(context: Context) {
+        val visit = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, VisitReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(
+            AlarmManager.ELAPSED_REALTIME_WAKEUP,
+            SystemClock.elapsedRealtime() + INTERVAL.toMillis(),
+            visit,
+        )
     }
 
     /** A visit as soon as the phone is online, after any that is already queued. */
@@ -70,6 +94,7 @@ object Sync {
     fun run(context: Context): Boolean = synchronized(this) {
         val settings = BrokerSettings.load(context)
         if (!settings.complete) return true
+        setAlarm(context)
         val answers = Questions.unsent().map { Message(it.lines()) { Questions.markSent(it) } }
         val notices = Notices.unsent(context).map { Message(Notices.line(it)) { Notices.markSent(context, it) } }
         val arrived = AtomicInteger()
@@ -103,6 +128,20 @@ object Sync {
             putString("error", status.error)
         }
         state.value = status
+    }
+}
+
+/** Receives the alarm. The phone stays awake until the visit is over. */
+class VisitReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val result = goAsync()
+        thread {
+            try {
+                Sync.run(context.applicationContext)
+            } finally {
+                result.finish()
+            }
+        }
     }
 }
 
