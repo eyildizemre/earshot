@@ -3,7 +3,7 @@
 The bands are log-spaced over 88-5657 Hz, the outer edges of the octave bands
 centred on 125 Hz and 4 kHz (6 bands are exactly those octaves), each a
 4th-order Butterworth band-pass: the same filters as the vocoder test
-(docs/scratch/vocoder/vocode.py), so what the test showed holds for what the
+(tools/vocoder-test/vocode.py), so what the test showed holds for what the
 nodes send. The node filters forward only, while the test filtered forward
 and back, which is sharper: the test errs on the attacker's side.
 
