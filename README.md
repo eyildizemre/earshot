@@ -115,8 +115,8 @@ anything was heard, over three takes:
 | 10 | nothing | nothing | syllable rhythm | a voice |
 | 20 | nothing | nothing | a voice | a few words |
 
-A speech recogniser (Whisper small) found no right word in any reduced
-file, controls included.
+A speech recogniser (Whisper small) recovered nothing of what was said
+from any reduced file, controls included.
 
 Recognising what was said is one attack; verifying a sentence already
 known is a much easier one. With the sentence known, the listener could
@@ -133,17 +133,21 @@ on band levels. Training can use what the levels hold better, but cannot
 restore what they lack: at 5 frames a second nothing faster than 2.5 Hz
 survives, while syllables come at about 4 to 6 a second.
 
+The whole test: [docs/vocoder-test.md](docs/vocoder-test.md).
+
 ## Calibration
 
 The two microphone nodes were measured side by side under pink noise,
 then swapped, which separates the microphones from the spots. N2's
-per-band corrections range from -2.0 to +4.3 dB and repeat within 0.4 dB.
+per-band corrections range from -2.0 to +4.3 dB and repeat within 0.5 dB.
 They are stored beside the data rather than applied on the node, so the
 raw levels stay as measured and a query adds them where the two nodes are
 compared. Levels are dBFS: hours, days and areas compare
 correctly, but absolute dB SPL is only approximate (about dBFS + 99 ± 3
 for broadband noise, from two uncalibrated sound-meter apps; the
 microphone's datasheet disagrees), so no panel shows dB SPL.
+
+The whole measurement: [docs/calibration.md](docs/calibration.md).
 
 ## Layout
 
@@ -155,6 +159,9 @@ microphone's datasheet disagrees), so no panel shows dB SPL.
 - `server/`: the backend on the VPS (Mosquitto, Telegraf, InfluxDB,
   Grafana), its message format and how to set it up.
 - `app/`: the Android self-report app.
+- `docs/`: `decisions.md` records why Earshot is built the way it is;
+  `vocoder-test.md` and `calibration.md` are the two measurements above.
+- `tools/`: the scripts behind those two measurements.
 - `bench/`: one-off tests for checking hardware on the breadboard. Not
   part of the node firmware.
   - `mic-test/`: reads an INMP441 over I2S and prints its level.
