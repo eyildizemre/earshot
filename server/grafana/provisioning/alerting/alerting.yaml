@@ -1,0 +1,68 @@
+apiVersion: 1
+
+# One alert, sent to Telegram: a node whose data stopped arriving.
+# The contact point's `$NAME`s come from the environment (.env).
+
+contactPoints:
+  - orgId: 1
+    name: Telegram
+    receivers:
+      - uid: telegram
+        type: telegram
+        settings:
+          bottoken: $TELEGRAM_BOT_TOKEN
+          chatid: "$TELEGRAM_CHAT_ID"
+          message: |-
+            {{ range .Alerts.Firing }}🔇 {{ .Annotations.summary }}
+            {{ end }}{{ range .Alerts.Resolved }}🔊 {{ .Labels.node }} is back.
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: Telegram
+    group_by: [alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 1d
+
+groups:
+  - orgId: 1
+    name: Nodes
+    folder: Earshot
+    interval: 1m
+    rules:
+      - uid: node-silent
+        title: Node silent
+        condition: silent
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: "{{ $labels.node }} has sent nothing for more than {{ $labels.limit }}."
+        data:
+          - refId: silence
+            datasourceUid: P951FEA4DE68E13C5
+            relativeTimeRange: {from: 600, to: 0}
+            model:
+              refId: silence
+              query: |
+                // How long each node has been silent, as a share of what is allowed: N1 and
+                // N2 send all the time, N3 at least every 3 hours.
+                from(bucket: "earshot")
+                  |> range(start: -7d)
+                  |> filter(fn: (r) => r._measurement == "status" and r._field == "fw")
+                  |> last()
+                  |> map(fn: (r) => ({
+                      node: if r.node == "n1" then "N1" else if r.node == "n2" then "N2" else "N3",
+                      limit: if r.node == "n3" then "7 hours" else "10 minutes",
+                      _value: float(v: int(v: now()) - int(v: r._time)) / float(v: int(v: if r.node == "n3" then 7h else 10m)),
+                    }))
+                  |> group()
+          - refId: silent
+            datasourceUid: __expr__
+            model:
+              refId: silent
+              type: threshold
+              expression: silence
+              conditions:
+                - evaluator: {type: gt, params: [1]}

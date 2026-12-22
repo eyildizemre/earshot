@@ -19,8 +19,10 @@ N1, N2, N3 --HTTPS--> Cloudflare --tunnel--> nginx :9080 (firmware images)
 - **Telegraf** subscribes to `earshot/#` and writes to InfluxDB.
 - **InfluxDB** has no published port. Bucket `earshot`: 180-day retention,
   7-day shard groups.
-- **Grafana** listens on `127.0.0.1:3000`. Its InfluxDB data source is
-  provisioned from `grafana/provisioning/` with a read-only token.
+- **Grafana** listens on `127.0.0.1:3000`. Everything in it comes from
+  `grafana/provisioning/`: the InfluxDB data source with a read-only token,
+  the two dashboards, and an alert to Telegram when a node falls silent (see
+  "Dashboards and the alert").
 - **The asker** (`asker/`) publishes at most one question every half hour,
   about N1's events of that half hour, picked at random. It keeps no state.
 - **nginx** serves the firmware images in `ota/` on `127.0.0.1:9080`,
@@ -88,6 +90,7 @@ None of them is tracked; all live only on the VPS.
 | --- | --- | --- |
 | MQTT passwords (`n1`, `telegraf`, `phone`, `asker`, `control`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` in `.env` and the password manager, `control` in the password manager |
 | InfluxDB tokens for Telegraf (write), Grafana and the asker (read) | `.env` | nowhere: create new ones if lost |
+| Telegram bot token and chat id | `.env` | password manager |
 | InfluxDB and Grafana admin passwords | typed at setup | password manager |
 
 Generate MQTT passwords with `openssl rand -hex 24`: hex needs no quoting in
@@ -156,7 +159,12 @@ must print `1000`.
    INFLUX_GRAFANA_TOKEN=
    MQTT_ASKER_PASSWORD=
    INFLUX_ASKER_TOKEN=
+   TELEGRAM_BOT_TOKEN=
+   TELEGRAM_CHAT_ID=
    ```
+
+   The last two are for the alert ("Dashboards and the alert"). Without them
+   Grafana runs, but without the alert.
 
 6. **Everything else:**
 
@@ -221,6 +229,39 @@ sudo docker compose exec mosquitto mosquitto_pub --ws -h localhost -p 9001 -u as
   -t phone/questions -m '{"id": "test-1", "asked": "heard", "events": ["test-1"], "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}'
 unset P
 ```
+
+## Dashboards and the alert
+
+- **Earshot** (`grafana/provisioning/dashboards/earshot.json`): the sound of
+  both areas, the leaks, the door, and the phone's answers.
+- **Node health** (`node-health.json`): firmware, signal, Wi-Fi drops,
+  waiting messages, lost frames, batteries and restarts.
+
+The files are the source, and Grafana cannot save over them. To change one,
+edit the JSON, or copy the dashboard in Grafana, change the copy and export
+it as JSON. Grafana reads the dashboards again within seconds of an `scp`; a
+change in `alerting/` needs `sudo docker compose restart grafana`.
+
+The queries name the areas `room1` and `kitchen`, as `firmware/src/node.cpp`
+does. Two things in `earshot.json` belong to one installation: the constant
+`mounted`, before which nothing is shown, and each band's level on a quiet
+night, in the query of the first chart.
+
+**The alert** writes to Telegram when N1 or N2 has sent nothing for 10
+minutes, or N3 for 7 hours, and again when it is back. It needs a bot:
+
+1. In Telegram, send `/newbot` to @BotFather and follow it. The token it gives
+   is `TELEGRAM_BOT_TOKEN`.
+2. Open the new bot and write it anything: a bot cannot write first.
+3. The number this prints is `TELEGRAM_CHAT_ID`:
+
+   ```sh
+   read -rsp 'bot token: ' T; echo
+   curl -s "https://api.telegram.org/bot$T/getUpdates" | python3 -c "import json,sys; print({m['message']['chat']['id'] for m in json.load(sys.stdin)['result'] if 'message' in m})"
+   unset T
+   ```
+
+To test it: Grafana → Alerting → Contact points → Telegram → View → Test.
 
 ## Releasing firmware
 

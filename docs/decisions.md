@@ -346,7 +346,8 @@ are up, and a message is a smaller risk than a firmware update.
 
 ## D20 — 2026-12-14 — Everything is stored, as measured
 
-**Status:** Implemented; no dashboard panel applies the calibration yet
+**Status:** Implemented; no dashboard panel compares the nodes band by band yet, which is
+where the calibration comes in
 
 **Decision:** Every frame of both nodes goes to the server, with the events, the
 door's state, and each node's status, as time series. Levels are stored uncalibrated.
@@ -611,3 +612,50 @@ hour after an update, long after the version has confirmed itself, so without th
 rehearsal a version that cannot come back would never be rolled back.
 
 **Rejected:** staying with one access point for good (it can disappear or grow weak, D26).
+
+---
+
+## D33 — 2026-12-23 — Two dashboards, kept as files
+
+**Status:** Implemented
+
+**Decision:**
+
+- One dashboard tells what Earshot finds: the sound, the leaks, the door, the answers.
+  Another tells whether the nodes are well.
+- Both are JSON files in the repository, which Grafana loads and cannot save over.
+- The first shows nothing from before the nodes were in their places.
+
+**Why:** Someone who wants to know what leaks does not need battery voltages, and they
+would bury the story. As files, the dashboards come with the project: anyone who sets it
+up gets them, and so does a rebuilt server. Earlier data comes from tests on a desk,
+which is another setup.
+
+---
+
+## D34 — 2026-12-23 — Sound is shown above a quiet night, not in dB SPL
+
+**Status:** Implemented
+
+**Decision:** The dashboard shows how far each area is above its own level on a quiet
+night, averaged over the six bands. No panel shows dB SPL.
+
+**Why:** The nodes' own unit, dBFS, tells a reader nothing. Decibels above quiet do, and
+the microphones measure that difference reliably.
+
+**Rejected:** an approximate dB SPL. It rests on two uncalibrated sound-meter apps, and
+the microphone's datasheet disagrees with them by about 20 dB.
+
+---
+
+## D35 — 2026-12-23 — A silent node is reported on Telegram
+
+**Status:** Implemented
+
+**Decision:** Grafana sends a Telegram message when N1 or N2 has sent nothing for 10
+minutes, or N3 for 7 hours, and another when the node is back.
+
+**Why:** The nodes run unattended, and a gap in the data cannot be filled afterwards. N3
+reports every 3 hours, so 7 hours means it missed two reports.
+
+**Rejected:** e-mail, which would need a mail service of its own.

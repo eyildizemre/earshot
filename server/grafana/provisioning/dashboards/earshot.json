@@ -1,0 +1,1120 @@
+{
+  "uid": "earshot",
+  "title": "Earshot",
+  "description": "Whose sound reaches whom, between the room and the kitchen.",
+  "tags": [
+    "earshot"
+  ],
+  "timezone": "Europe/Skopje",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "earshot"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": true,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "mounted",
+        "type": "constant",
+        "label": "Data from",
+        "hide": 2,
+        "query": "2026-12-17T11:57:00Z",
+        "description": "The nodes have hung in their places since then; earlier data comes from tests."
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Room → kitchen, today",
+      "description": "Times the room's sound reached the kitchen since midnight.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nfrom(bucket: \"earshot\")\n  |> range(start: date.truncate(t: now(), unit: 1d))\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"room1\" and r._field == \"id\")\n  |> group()\n  |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Kitchen → room, today",
+      "description": "Times the kitchen's sound reached the room since midnight.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nfrom(bucket: \"earshot\")\n  |> range(start: date.truncate(t: now(), unit: 1d))\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"kitchen\" and r._field == \"id\")\n  |> group()\n  |> count()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e76624"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Last leak",
+      "description": "",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "ago = (t) => {\n    minutes = (int(v: now()) - int(v: t)) / int(v: 1m)\n\n    return if minutes < 60 then string(v: minutes) + \" min ago\"\n        else if minutes < 48 * 60 then string(v: minutes / 60) + \" h ago\"\n        else string(v: minutes / 60 / 24) + \" days ago\"\n}\n\nfrom(bucket: \"earshot\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"event\" and r._field == \"id\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> last()\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _field: if r.from == \"room1\" then \"Room → kitchen\" else \"Kitchen → room\",\n      _value: ago(t: r._time),\n    }))\n  |> group(columns: [\"_field\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "none in a week"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Room → kitchen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kitchen → room"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/→/",
+          "values": false
+        },
+        "wideLayout": false
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "The room's door",
+      "description": "",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "from(bucket: \"earshot\")\n  |> range(start: -1d)\n  |> filter(fn: (r) => r._measurement == \"door\" and r._field == \"open\")\n  |> last()\n  |> map(fn: (r) => ({_time: r._time, _field: \"Door\", _value: if r._value then \"Open\" else \"Closed\"}))\n  |> group(columns: [\"_field\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Open": {
+                  "color": "#F2CC0C",
+                  "index": 0
+                },
+                "Closed": {
+                  "color": "#73BF69",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Door$/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Sound in each area, above a quiet night",
+      "description": "How far each area is above its own level on a quiet night, averaged over its six bands. 10 dB more sounds about twice as loud.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"dict\"\n\n// Each band's level on a quiet night: the 10th percentile of the one-minute\n// means, 02:00 to 06:00, 19 to 22 December 2026, with the room empty.\nquiet = dict.fromList(pairs: [\n  {key: \"n1b125\", value: -81.1}, {key: \"n1b250\", value: -85.2}, {key: \"n1b500\", value: -85.5}, {key: \"n1b1k\", value: -87.9}, {key: \"n1b2k\", value: -86.7}, {key: \"n1b4k\", value: -84.6},\n  {key: \"n2b125\", value: -80.9}, {key: \"n2b250\", value: -83.3}, {key: \"n2b500\", value: -84.3}, {key: \"n2b1k\", value: -85.6}, {key: \"n2b2k\", value: -83.8}, {key: \"n2b4k\", value: -81.6},\n])\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nfrom(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"bands\" and r._field =~ /^b/)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _field: if r.area == \"room1\" then \"Room\" else \"Kitchen\",\n      _value: r._value - dict.get(dict: quiet, key: r.node + r._field, default: 0.0),\n    }))\n  |> group(columns: [\"_field\", \"_time\"])\n  |> mean()\n  |> group(columns: [\"_field\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dB",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1.5,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisGridShow": true,
+            "axisSoftMin": 0,
+            "axisWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Room"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kitchen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "state-timeline",
+      "title": "Whose sound got out, and the room's door",
+      "description": "Blue: the room's sound reached the kitchen. Orange: the kitchen's sound reached the room. The door: green while closed, yellow while open.",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"date\"\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\nleaks = from(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and r._field == \"end\")\n  |> map(fn: (r) => ({\n      from: r.from,\n      begin: int(v: r._time),\n      // A leak of a few seconds still gets a visible width.\n      end: if r._value - int(v: r._time) > int(v: v.windowPeriod) then r._value else int(v: r._time) + int(v: v.windowPeriod),\n    }))\n// How many leaks go on at each moment: one more at each start, one fewer at each end.\ngoing = union(tables: [\n    leaks |> map(fn: (r) => ({_time: time(v: r.begin), from: r.from, n: 1})),\n    leaks |> map(fn: (r) => ({_time: time(v: r.end), from: r.from, n: -1})),\n  ])\n  |> group(columns: [\"from\"])\n  |> sort(columns: [\"_time\"])\n  |> cumulativeSum(columns: [\"n\"])\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _field: if r.from == \"room1\" then \"Room\" else \"Kitchen\",\n      _value: if r.n == 0 then \"no leak\" else if r.from == \"room1\" then \"leak from the room\" else \"leak from the kitchen\",\n    }))\n// N3 reports at least every 3 hours: from 4 hours before, the state at the start is known.\nbefore = date.sub(d: 4h, from: start)\ndoor = from(bucket: \"earshot\")\n  |> range(start: if before < ${mounted} then ${mounted} else before, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"door\" and r._field == \"open\")\n  |> map(fn: (r) => ({_time: r._time, _field: \"Door\", _value: if r._value then \"open\" else \"closed\"}))\n\nunion(tables: [going, door])\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5b6068"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "axisWidth": 60
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "leak from the room": {
+                  "color": "#338ced",
+                  "index": 0
+                },
+                "leak from the kitchen": {
+                  "color": "#e76624",
+                  "index": 1
+                },
+                "no leak": {
+                  "color": "#22262b",
+                  "index": 2
+                },
+                "open": {
+                  "color": "#F2CC0C",
+                  "index": 3
+                },
+                "closed": {
+                  "color": "#73BF69",
+                  "index": 4
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "rowHeight": 0.8,
+        "mergeValues": true,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Leaks per hour",
+      "description": "How often one area's sound reached the other, hour by hour.",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "start = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nfrom(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and r._field == \"id\")\n  |> group(columns: [\"from\"])\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _field: if r.from == \"room1\" then \"Room → kitchen\" else \"Kitchen → room\",\n      _value: r._value,\n    }))\n  |> group(columns: [\"_field\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "barAlignment": 1,
+            "barWidthFactor": 0.8,
+            "axisWidth": 60,
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Room → kitchen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kitchen → room"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Room → kitchen: the last seven days, hour by hour",
+      "description": "How many leaks began in each hour. The stronger the colour, the more.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nweek = date.sub(d: 6d, from: date.truncate(t: now(), unit: 1d))\n\nfrom(bucket: \"earshot\")\n  |> range(start: if week < ${mounted} then ${mounted} else week)\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"room1\" and r._field == \"id\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      Day: date.truncate(t: r._time, unit: 1d),\n      hour: (if date.hour(t: r._time) < 10 then \"0\" else \"\") + string(v: date.hour(t: r._time)),\n      _value: r._value,\n    }))\n  |> pivot(rowKey: [\"Day\"], columnKey: [\"hour\"], valueColumn: \"_value\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "minWidth": 30,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#0d3567",
+                "value": 1
+              },
+              {
+                "color": "#1753a3",
+                "value": 5
+              },
+              {
+                "color": "#2073d6",
+                "value": 15
+              },
+              {
+                "color": "#2f95ff",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Day": 0,
+              "00": 1,
+              "01": 2,
+              "02": 3,
+              "03": 4,
+              "04": 5,
+              "05": 6,
+              "06": 7,
+              "07": 8,
+              "08": 9,
+              "09": 10,
+              "10": 11,
+              "11": 12,
+              "12": 13,
+              "13": 14,
+              "14": 15,
+              "15": 16,
+              "16": 17,
+              "17": 18,
+              "18": 19,
+              "19": 20,
+              "20": 21,
+              "21": 22,
+              "22": 23,
+              "23": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Kitchen → room: the last seven days, hour by hour",
+      "description": "How many leaks began in each hour. The stronger the colour, the more.",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nweek = date.sub(d: 6d, from: date.truncate(t: now(), unit: 1d))\n\nfrom(bucket: \"earshot\")\n  |> range(start: if week < ${mounted} then ${mounted} else week)\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"kitchen\" and r._field == \"id\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      Day: date.truncate(t: r._time, unit: 1d),\n      hour: (if date.hour(t: r._time) < 10 then \"0\" else \"\") + string(v: date.hour(t: r._time)),\n      _value: r._value,\n    }))\n  |> pivot(rowKey: [\"Day\"], columnKey: [\"hour\"], valueColumn: \"_value\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "minWidth": 30,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#4f2511",
+                "value": 1
+              },
+              {
+                "color": "#8a3c17",
+                "value": 5
+              },
+              {
+                "color": "#c9541c",
+                "value": 15
+              },
+              {
+                "color": "#ff7a2e",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Day": 0,
+              "00": 1,
+              "01": 2,
+              "02": 3,
+              "03": 4,
+              "04": 5,
+              "05": 6,
+              "06": 7,
+              "07": 8,
+              "08": 9,
+              "09": 10,
+              "10": 11,
+              "11": 12,
+              "12": 13,
+              "13": 14,
+              "14": 15,
+              "15": 16,
+              "16": 17,
+              "17": 18,
+              "18": 19,
+              "19": 20,
+              "20": 21,
+              "21": 22,
+              "22": 23,
+              "23": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Latest leaks",
+      "description": "Difference: how much louder the sound was where it came from, averaged over the six bands.",
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "start = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nfrom(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and (r._field =~ /^diff_/ or r._field == \"end\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({\n      Time: r._time,\n      Direction: if r.from == \"room1\" then \"Room → kitchen\" else \"Kitchen → room\",\n      Duration: if exists r.end then float(v: r.end - int(v: r._time)) / 1000000000.0 else 0.0,\n      Difference: (r.diff_b125 + r.diff_b250 + r.diff_b500 + r.diff_b1k + r.diff_b2k + r.diff_b4k) / 6.0,\n    }))\n  |> group()\n  |> sort(columns: [\"Time\"], desc: true)\n  |> limit(n: 200)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Difference"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dB"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Direction"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Room → kitchen": {
+                        "color": "#338ced",
+                        "index": 0
+                      },
+                      "Kitchen → room": {
+                        "color": "#e76624",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Time": 0,
+              "Direction": 1,
+              "Duration": 2,
+              "Difference": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Did you hear the kitchen?",
+      "description": "What the person in the room answered on the phone about the kitchen's leaks. No idea: asleep or away.",
+      "gridPos": {
+        "x": 12,
+        "y": 46,
+        "w": 6,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"dict\"\n\nnames = dict.fromList(pairs: [{key: \"yes\", value: \"Heard it\"}, {key: \"no\", value: \"Didn't hear it\"}, {key: \"unsure\", value: \"Not sure\"}, {key: \"no_idea\", value: \"No idea\"}])\norder = dict.fromList(pairs: [{key: \"yes\", value: 0}, {key: \"no\", value: 1}, {key: \"unsure\", value: 2}, {key: \"no_idea\", value: 3}])\n// A zero for every answer, so that an answer not given yet shows as 0.\nnone = array.from(rows: [{key: \"yes\", n: 0}, {key: \"no\", n: 0}, {key: \"unsure\", n: 0}, {key: \"no_idea\", n: 0}])\ngiven = from(bucket: \"earshot\")\n  |> range(start: ${mounted})\n  |> filter(fn: (r) => r._measurement == \"selfreport\" and r.asked == \"heard\" and r._field == \"answer\")\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({key: r._value, n: 1}))\n\nunion(tables: [none, given])\n  |> group(columns: [\"key\"])\n  |> sum(column: \"n\")\n  |> group()\n  |> map(fn: (r) => ({\n      order: dict.get(dict: order, key: r.key, default: 9),\n      answer: dict.get(dict: names, key: r.key, default: r.key),\n      Leaks: r.n,\n    }))\n  |> sort(columns: [\"order\"])\n  |> drop(columns: [\"order\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e76624"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Leaks"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "answer",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "barchart",
+      "title": "Was the room's sound you?",
+      "description": "What the person in the room answered on the phone about the room's leaks.",
+      "gridPos": {
+        "x": 18,
+        "y": 46,
+        "w": 6,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"dict\"\n\nnames = dict.fromList(pairs: [{key: \"me\", value: \"It was me\"}, {key: \"not_me\", value: \"It wasn't me\"}, {key: \"roommate\", value: \"Maybe roommate\"}, {key: \"unsure\", value: \"Not sure\"}, {key: \"no_idea\", value: \"No idea\"}])\norder = dict.fromList(pairs: [{key: \"me\", value: 0}, {key: \"not_me\", value: 1}, {key: \"roommate\", value: 2}, {key: \"unsure\", value: 3}, {key: \"no_idea\", value: 4}])\n// A zero for every answer, so that an answer not given yet shows as 0.\nnone = array.from(rows: [{key: \"me\", n: 0}, {key: \"not_me\", n: 0}, {key: \"roommate\", n: 0}, {key: \"unsure\", n: 0}, {key: \"no_idea\", n: 0}])\ngiven = from(bucket: \"earshot\")\n  |> range(start: ${mounted})\n  |> filter(fn: (r) => r._measurement == \"selfreport\" and r.asked == \"mine\" and r._field == \"answer\")\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({key: r._value, n: 1}))\n\nunion(tables: [none, given])\n  |> group(columns: [\"key\"])\n  |> sum(column: \"n\")\n  |> group()\n  |> map(fn: (r) => ({\n      order: dict.get(dict: order, key: r.key, default: 9),\n      answer: dict.get(dict: names, key: r.key, default: r.key),\n      Leaks: r.n,\n    }))\n  |> sort(columns: [\"order\"])\n  |> drop(columns: [\"order\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Leaks"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "answer",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

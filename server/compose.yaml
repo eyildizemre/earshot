@@ -56,6 +56,8 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     environment:
       INFLUX_GRAFANA_TOKEN: ${INFLUX_GRAFANA_TOKEN}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
       GF_SERVER_ROOT_URL: https://earshot.eyildizemre.com
       GF_ANALYTICS_REPORTING_ENABLED: "false"
     mem_limit: 512m

@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: Earshot
+    type: file
+    # The JSON files here are the source: Grafana cannot save over them.
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/provisioning/dashboards
