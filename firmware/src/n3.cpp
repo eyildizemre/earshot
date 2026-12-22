@@ -23,6 +23,7 @@
 constexpr gpio_num_t REED = static_cast<gpio_num_t>(D1);
 constexpr time_t HEARTBEAT_S = 3 * 3600;
 constexpr uint32_t ANSWER_WAIT_MS = 300;
+constexpr uint32_t REED_SETTLE_MS = 50;
 constexpr uint32_t USB_WAIT_MS = 4000;  // after a reset the host takes a few seconds to see the board again
 constexpr uint32_t STATUS_MS = 10000;   // awake on USB: a report this often keeps N1's answers coming
 // The USB check watches the host's start-of-frame packets and can read
@@ -35,6 +36,19 @@ RTC_DATA_ATTR static uint8_t n1_channel = 0;  // 0: not known yet
 RTC_DATA_ATTR static time_t next_heartbeat = 0;
 
 static bool door_open() { return digitalRead(D1) == HIGH; }
+
+// The reed bounces for a few milliseconds when the door moves. After a wake
+// the boot outlasts that; awake, a new state counts once it has held.
+static bool settled_door_open() {
+  bool open = door_open();
+  for (uint32_t since = millis(); millis() - since < REED_SETTLE_MS;) {
+    if (door_open() != open) {
+      open = !open;
+      since = millis();
+    }
+  }
+  return open;
+}
 
 static bool reported_open = false;  // the state N3 last sent
 
@@ -100,7 +114,8 @@ void n3_setup(const Node &self, const Secrets &secrets) {
 void n3_loop() {
   static bool was_open = door_open();
   static uint32_t last_sent = millis();
-  const bool open = door_open();
+  bool open = door_open();
+  if (open != was_open) open = settled_door_open();
   const bool heartbeat = time(nullptr) >= next_heartbeat;
   if (open != was_open || heartbeat) {
     was_open = open;
