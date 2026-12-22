@@ -1,4 +1,4 @@
-# earshot server
+# Earshot server
 
 The backend on the VPS: N1 publishes over MQTT, Telegraf writes the messages
 to InfluxDB, Grafana shows them. The self-report app on the phone is one more
