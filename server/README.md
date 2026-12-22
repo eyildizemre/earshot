@@ -48,23 +48,33 @@ in `docs/scratch/firmware-design.md`, section 6. Telegraf passes lines
 through unparsed, so new measurements and fields need no server change; a
 field's type, once written, must not change.
 
-The phone's answers come the same way, on `earshot/phone/selfreport`, one
-line per answer, stamped with the time it was given. A corrected answer is a
-new line; the latest one for a question counts.
+The phone's messages come the same way, on `earshot/phone/selfreport`. An
+answer is one line for each event its question covers, stamped with the time
+it was given. A corrected answer is new lines; the latest one for an event
+counts.
 
 ```
-selfreport question="ev-1",answer="me" 1796583600000000000
+selfreport,asked=heard,event=ev-kitchen-room1-1797370195300 answer="no_idea" 1797371000000000000
 ```
 
-`answer` is one of `me`, `not_me`, `unsure`, `roommate`.
+`asked` is `heard` ("did you hear it?", for the kitchen's sound in the room)
+or `mine` ("was it you?", for the room's sound in the kitchen). `answer` is
+one of `yes`, `no`, `unsure`, `no_idea` for `heard`, and one of `me`,
+`not_me`, `roommate`, `unsure`, `no_idea` for `mine`. A press of the button
+"I heard something just now" is a line of its own, stamped with that moment:
+
+```
+noticed heard=true 1797371000000000000
+```
 
 Questions for the phone go on `phone/questions`, outside `earshot/`: they are
 JSON, which Telegraf would fail to read as line protocol. Publish them with
 QoS 1, so the broker keeps them for the phone while it is away. `id` is the
-event's id, `start` and `end` the window in ISO-8601 UTC, `note` optional:
+question's own, `events` the ids of the events it covers, `start` and `end`
+their window in ISO-8601 UTC:
 
 ```json
-{"id": "ev-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z", "note": "kitchen, door open"}
+{"id": "ev-kitchen-room1-1797370195300", "asked": "heard", "events": ["ev-kitchen-room1-1797370195300"], "start": "2026-12-15T21:29:55Z", "end": "2026-12-15T21:30:12Z"}
 ```
 
 ## Secrets
@@ -195,12 +205,13 @@ must print `1000`.
 
 Until the server produces questions from detected events. The first
 question reaches the phone only after the app has connected once, which
-creates its session; the app does that on saving its settings.
+creates its session; the app does that on saving its settings. Set `start`
+and `end` to a recent time: a question more than 24 hours old is dropped.
 
 ```sh
 read -rsp 'asker password: ' P; echo
 sudo docker compose exec mosquitto mosquitto_pub --ws -h localhost -p 9001 -u asker -P "$P" -q 1 \
-  -t phone/questions -m '{"id": "test-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}'
+  -t phone/questions -m '{"id": "test-1", "asked": "heard", "events": ["test-1"], "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}'
 unset P
 ```
 

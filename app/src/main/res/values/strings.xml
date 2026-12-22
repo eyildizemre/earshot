@@ -6,14 +6,21 @@
     <string name="back">Back</string>
     <string name="check_now">Check now</string>
 
-    <string name="prompt">Did you make sound in this interval?</string>
+    <string name="notice">I heard something just now</string>
+    <string name="noticed_at">Noted at %1$s</string>
+
     <string name="open">Open</string>
     <string name="answered">Answered</string>
     <string name="no_questions">No questions yet.</string>
+    <string name="asked_heard">A sound came from the kitchen. Did you hear it?</string>
+    <string name="asked_mine">A sound went from your room to the kitchen. Was it you?</string>
+    <string name="answer_yes">I heard it</string>
+    <string name="answer_no">I didn\'t hear it</string>
     <string name="answer_me">It was me</string>
     <string name="answer_not_me">It wasn\'t me</string>
-    <string name="answer_unsure">Not sure</string>
     <string name="answer_roommate">Might be my roommate</string>
+    <string name="answer_unsure">Not sure</string>
+    <string name="answer_no_idea">No idea</string>
     <string name="sending">Waiting to send</string>
     <string name="sent">Sent</string>
 

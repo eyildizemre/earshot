@@ -1,78 +1,105 @@
 package com.eyildizemre.earshot
 
+import java.time.Duration
 import java.time.Instant
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class QuestionTest {
-    private val question = Question("ev-1", Instant.parse("2026-12-06T18:10:00Z"), Instant.parse("2026-12-06T18:25:00Z"))
-    private val noon = Instant.parse("2026-12-06T12:00:00Z")
+    private val question = Question(
+        id = "ev-1",
+        asked = Asked.HEARD,
+        events = listOf("ev-1", "ev-2"),
+        start = Instant.parse("2026-12-06T18:10:00Z"),
+        end = Instant.parse("2026-12-06T18:25:00Z"),
+    )
+    private val message =
+        """{"id": "ev-1", "asked": "heard", "events": ["ev-1", "ev-2"], "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}"""
+    private val evening = Instant.parse("2026-12-06T19:00:00Z")
 
     @Test
     fun parsesAQuestion() {
-        val parsed = Question.parse(
-            """{"id": "ev-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z", "note": "kitchen"}""",
-        )
-        assertEquals(question.copy(note = "kitchen"), parsed)
-    }
-
-    @Test
-    fun theNoteIsOptional() {
-        val message = """{"id": "ev-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}"""
         assertEquals(question, Question.parse(message))
-        assertEquals(question, Question.parse(message.replace("}", ", \"note\": null}")))
+        assertEquals(question.copy(asked = Asked.MINE), Question.parse(message.replace("heard", "mine")))
     }
 
     @Test
     fun refusesWhatIsNotAQuestion() {
         assertNull(Question.parse("hello"))
-        assertNull(Question.parse("""{"id": "ev-1", "start": "6 Dec", "end": "2026-12-06T18:25:00Z"}"""))
-        assertNull(Question.parse("""{"start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}"""))
-        assertNull(Question.parse("""{"id": " ", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z"}"""))
-        assertNull(Question.parse("""{"id": "ev-1", "start": "2026-12-06T18:25:00Z", "end": "2026-12-06T18:10:00Z"}"""))
+        assertNull(Question.parse(message.replace("2026-12-06T18:10:00Z", "6 Dec")))
+        assertNull(Question.parse(message.replace("\"id\": \"ev-1\", ", "")))
+        assertNull(Question.parse(message.replace("\"id\": \"ev-1\"", "\"id\": \" \"")))
+        assertNull(Question.parse(message.replace("18:10", "18:30")))
+        assertNull(Question.parse(message.replace("heard", "why")))
+        assertNull(Question.parse(message.replace("[\"ev-1\", \"ev-2\"]", "[]")))
+        assertNull(Question.parse(message.replace("ev-2", "ev 2,x=1")))
     }
 
     @Test
-    fun theAnswerIsOneLineStampedWhenGiven() {
+    fun theAnswerIsOneLinePerEventStampedWhenGiven() {
         val at = Instant.parse("2026-12-06T19:00:00.123456789Z")
-        val line = question.copy(id = "a\"b\\c", answer = Answer.NOT_ME, answeredAt = at).line()
-        assertEquals("""selfreport question="a\"b\\c",answer="not_me" 1796583600123456789""", line)
+        assertEquals(
+            "selfreport,asked=heard,event=ev-1 answer=\"no_idea\" 1796583600123456789\n" +
+                "selfreport,asked=heard,event=ev-2 answer=\"no_idea\" 1796583600123456789",
+            question.copy(answer = Answer.NO_IDEA, answeredAt = at).lines(),
+        )
+    }
+
+    @Test
+    fun aNoticeIsOneLine() {
+        assertEquals("noticed heard=true 1796583600000000000", Notices.line(evening))
     }
 
     @Test
     fun keepsWhatItStoresAcrossJson() {
-        val answered = question.copy(note = "n", answer = Answer.ROOMMATE, answeredAt = noon, sent = true)
-        assertEquals(answered, Question.fromJson(answered.toJson()))
-        assertEquals(question, Question.fromJson(question.toJson()))
+        val answered = question.copy(answer = Answer.YES, answeredAt = evening, sent = true)
+        assertEquals(answered, Question.fromJson(JSONObject(answered.toJson().toString())))
+        assertEquals(question, Question.fromJson(JSONObject(question.toJson().toString())))
+    }
+
+    @Test
+    fun aQuestionStoredByAnOlderVersionIsLeftOut() {
+        val old = """{"id": "test-1", "start": "2026-12-06T18:10:00Z", "end": "2026-12-06T18:25:00Z", "note": "", "answer": "roommate", "sent": true}"""
+        assertNull(Question.fromJson(JSONObject(old)))
     }
 
     @Test
     fun aQuestionArrivesOnce() {
         val list = added(emptyList(), question)!!
-        assertNull(added(list, question.copy(note = "again")))
+        assertNull(added(list, question.copy(asked = Asked.MINE)))
     }
 
     @Test
     fun theSameAnswerTwiceIsOneAnswer() {
-        val list = answered(listOf(question), "ev-1", Answer.ME, noon)!!
-        assertNull(answered(list, "ev-1", Answer.ME, noon.plusSeconds(1)))
+        val list = answered(listOf(question), "ev-1", Answer.YES, evening)!!
+        assertNull(answered(list, "ev-1", Answer.YES, evening.plusSeconds(1)))
     }
 
     @Test
     fun aCorrectionIsANewAnswerToSend() {
-        val first = answered(listOf(question), "ev-1", Answer.ME, noon)!!
+        val first = answered(listOf(question), "ev-1", Answer.YES, evening)!!
         val sentOnce = sent(first, first.single())!!
-        val corrected = answered(sentOnce, "ev-1", Answer.UNSURE, noon.plusSeconds(60))!!.single()
+        val corrected = answered(sentOnce, "ev-1", Answer.UNSURE, evening.plusSeconds(60))!!.single()
         assertEquals(Answer.UNSURE, corrected.answer)
-        assertEquals(noon.plusSeconds(60), corrected.answeredAt)
+        assertEquals(evening.plusSeconds(60), corrected.answeredAt)
         assertEquals(false, corrected.sent)
     }
 
     @Test
     fun anAnswerChangedOnItsWayStaysUnsent() {
-        val first = answered(listOf(question), "ev-1", Answer.ME, noon)!!
-        val corrected = answered(first, "ev-1", Answer.NOT_ME, noon.plusSeconds(5))!!
+        val first = answered(listOf(question), "ev-1", Answer.YES, evening)!!
+        val corrected = answered(first, "ev-1", Answer.NO, evening.plusSeconds(5))!!
         assertNull(sent(corrected, first.single()))
+    }
+
+    @Test
+    fun aQuestionLeavesADayAfterItsWindow() {
+        val dayLater = question.end + Duration.ofHours(24)
+        val unsent = question.copy(id = "ev-3", answer = Answer.NO, answeredAt = evening)
+        val sent = unsent.copy(id = "ev-4", sent = true)
+        assertNull(kept(listOf(question, unsent, sent), dayLater.minusSeconds(1)))
+        assertEquals(listOf(unsent), kept(listOf(question, unsent, sent), dayLater))
     }
 }

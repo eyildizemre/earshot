@@ -35,6 +35,9 @@ data class BrokerSettings(val url: String, val user: String, val password: Strin
     }
 }
 
+/** One message for the server, and what to do once the broker has it. */
+class Message(val payload: String, val onSent: () -> Unit)
+
 /**
  * The app's one way to the server: MQTT over WebSocket, as the nodes use.
  * The broker keeps a persistent session for the app, so questions published
@@ -43,7 +46,7 @@ data class BrokerSettings(val url: String, val user: String, val password: Strin
 object Broker {
     /** Outside `earshot/`, which Telegraf reads as line protocol. */
     const val QUESTIONS_TOPIC = "phone/questions"
-    const val ANSWERS_TOPIC = "earshot/phone/selfreport"
+    const val REPORTS_TOPIC = "earshot/phone/selfreport"
 
     /** Fixed, since the broker finds the persistent session by it. */
     private const val CLIENT_ID = "earshot-phone"
@@ -55,16 +58,10 @@ object Broker {
     private const val LINGER_MS = 3_000L
 
     /**
-     * Connects, hands each question message to [onQuestion], publishes [answers]
-     * and calls [onSent] for each one the broker acknowledged, then disconnects.
-     * Throws if the broker cannot be reached or refuses the user.
+     * Connects, hands each question message to [onQuestion], publishes [reports],
+     * then disconnects. Throws if the broker cannot be reached or refuses the user.
      */
-    fun visit(
-        settings: BrokerSettings,
-        answers: List<Question>,
-        onQuestion: (String) -> Unit,
-        onSent: (Question) -> Unit,
-    ) {
+    fun visit(settings: BrokerSettings, reports: List<Message>, onQuestion: (String) -> Unit) {
         val uri = URI(settings.url.trim())
         val tls = when (uri.scheme) {
             "wss" -> true
@@ -91,13 +88,13 @@ object Broker {
             .send()
         try {
             blocking.subscribeWith().topicFilter(QUESTIONS_TOPIC).qos(MqttQos.AT_LEAST_ONCE).send()
-            for (answer in answers) {
+            for (report in reports) {
                 blocking.publishWith()
-                    .topic(ANSWERS_TOPIC)
+                    .topic(REPORTS_TOPIC)
                     .qos(MqttQos.AT_LEAST_ONCE)
-                    .payload(answer.line().toByteArray())
+                    .payload(report.payload.toByteArray())
                     .send()
-                onSent(answer)
+                report.onSent()
             }
             Thread.sleep(LINGER_MS)
         } finally {

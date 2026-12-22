@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -116,7 +117,8 @@ fun Header(action: String, onAction: () -> Unit) {
 @Composable
 fun Label(text: String, modifier: Modifier = Modifier, color: Color = Palette.muted) {
     Text(
-        text.uppercase(),
+        // In the user's language: Turkish has its own capital for i.
+        text.uppercase(LocalConfiguration.current.locales[0]),
         color = color,
         fontFamily = FontFamily.Serif,
         fontSize = 12.sp,

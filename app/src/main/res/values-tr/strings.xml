@@ -4,14 +4,21 @@
     <string name="back">Geri</string>
     <string name="check_now">Şimdi bak</string>
 
-    <string name="prompt">Bu aralıkta ses çıkardın mı?</string>
+    <string name="notice">Az önce bir şey duydum</string>
+    <string name="noticed_at">Kaydedildi: %1$s</string>
+
     <string name="open">Açık</string>
     <string name="answered">Cevaplanan</string>
     <string name="no_questions">Henüz soru yok.</string>
+    <string name="asked_heard">Mutfaktan ses geldi, duydun mu?</string>
+    <string name="asked_mine">Odandan mutfağa ses gitti, sen miydin?</string>
+    <string name="answer_yes">Duydum</string>
+    <string name="answer_no">Duymadım</string>
     <string name="answer_me">Bendim</string>
     <string name="answer_not_me">Ben değildim</string>
-    <string name="answer_unsure">Emin değilim</string>
     <string name="answer_roommate">Oda arkadaşım olabilir</string>
+    <string name="answer_unsure">Emin değilim</string>
+    <string name="answer_no_idea">Fikrim yok</string>
     <string name="sending">Gönderilmeyi bekliyor</string>
     <string name="sent">Gönderildi</string>
 

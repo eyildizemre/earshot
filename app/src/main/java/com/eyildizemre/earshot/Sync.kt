@@ -28,8 +28,8 @@ data class SyncStatus(val at: Instant? = null, val error: String? = null)
 
 /**
  * Visits the broker every 15 minutes (WorkManager's shortest period), and at
- * once when asked: on opening the app and after an answer. The work survives
- * the app being swiped away and the phone restarting.
+ * once when asked: on opening the app and when there is something to send. The
+ * work survives the app being swiped away and the phone restarting.
  */
 object Sync {
     private const val TAG = "Sync"
@@ -62,25 +62,26 @@ object Sync {
     }
 
     /**
-     * One visit: stores the questions that arrive, sends the answers not yet
-     * sent, and notifies if a new question came. One visit at a time, since a
-     * second connection with the same client id would end the first.
-     * False if the broker could not be reached.
+     * One visit: stores the questions that arrive, sends the answers and notices
+     * not yet sent, drops old questions, and notifies if a new one came. One
+     * visit at a time, since a second connection with the same client id would
+     * end the first. False if the broker could not be reached.
      */
     fun run(context: Context): Boolean = synchronized(this) {
         val settings = BrokerSettings.load(context)
         if (!settings.complete) return true
+        val answers = Questions.unsent().map { Message(it.lines()) { Questions.markSent(it) } }
+        val notices = Notices.unsent(context).map { Message(Notices.line(it)) { Notices.markSent(context, it) } }
         val arrived = AtomicInteger()
         val error = try {
             Broker.visit(
                 settings,
-                Questions.unsent(),
+                answers + notices,
                 onQuestion = { message ->
                     val question = Question.parse(message)
                     if (question == null) Log.w(TAG, "Not a question: $message")
                     else if (Questions.add(question)) arrived.incrementAndGet()
                 },
-                onSent = { Questions.markSent(it) },
             )
             null
         } catch (e: Exception) {
@@ -88,8 +89,11 @@ object Sync {
             e.message ?: e.javaClass.simpleName
         }
         record(context, SyncStatus(Instant.now(), error))
+        val dropped = Questions.prune()
+        val open = Questions.open().size
         // Questions stored before a connection broke are new all the same.
-        if (arrived.get() > 0) Notifications.show(context, Questions.open().size)
+        if (arrived.get() > 0) Notifications.show(context, open)
+        else if (dropped && open == 0) Notifications.cancel(context)
         return error == null
     }
 
@@ -106,7 +110,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
     override fun doWork(): Result = if (Sync.run(applicationContext)) Result.success() else Result.retry()
 }
 
-/** The one notification the app posts: how many questions are open. */
+/** The one notification the app posts, silent at any hour: how many questions are open. */
 object Notifications {
     private const val CHANNEL = "questions"
     private const val ID = 1
@@ -115,7 +119,7 @@ object Notifications {
         val channel = NotificationChannel(
             CHANNEL,
             context.getString(R.string.channel_questions),
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_LOW, // no sound, no vibration
         )
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
@@ -130,8 +134,7 @@ object Notifications {
         )
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.mark)
-            .setContentTitle(context.getString(R.string.prompt))
-            .setContentText(context.resources.getQuantityString(R.plurals.questions_waiting, open, open))
+            .setContentTitle(context.resources.getQuantityString(R.plurals.questions_waiting, open, open))
             .setContentIntent(intent)
             .setAutoCancel(true)
             .build()

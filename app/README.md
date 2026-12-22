@@ -1,9 +1,18 @@
 # Earshot app
 
-The self-report app: for a detected event it asks "did you make sound in
-this interval?", and the answer is ground truth for whether the source was
-the phone's owner. The phone never listens: the app has no microphone
-permission and holds nothing but questions and answers.
+The self-report app asks its user, who lives in the room, about the leaks the
+nodes detect:
+
+- the kitchen's sound reached the room: "did you hear it?" The answers tell
+  how loud a leak has to be for a person to hear it.
+- the room's sound reached the kitchen: "was it you?" The answers are ground
+  truth for the source.
+
+Both take "not sure" (could have known) and "no idea" (asleep or away); the
+second also "might be my roommate", for a sound of the room's all the same. A
+button records "I heard something just now", for sounds the nodes missed. The
+phone never listens: the app has no microphone permission and holds nothing
+but questions, answers and those moments.
 
 ## How it works
 
@@ -12,12 +21,17 @@ The app is one more MQTT client of the server's broker (see
 
 - It connects over WebSocket with a persistent session, so questions
   published on `phone/questions` while the phone is away wait in the broker.
-- A visit connects, takes the waiting questions, publishes the answers not
-  yet sent to `earshot/phone/selfreport`, and disconnects. Visits run every
-  15 minutes through WorkManager (its shortest period), on opening the app
-  and after an answer, and survive the app being swiped away.
+- A visit connects, takes the waiting questions, publishes what is not yet
+  sent to `earshot/phone/selfreport`, and disconnects. Visits run every 15
+  minutes through WorkManager (its shortest period), on opening the app and
+  after an answer or a press of the button, and survive the app being swiped
+  away.
+- A question covers one or more events close together, and its answer is
+  written for each of them.
 - An answer can be corrected; each answer is a new line, and the latest one
   for a question counts. Tapping the chosen answer again changes nothing.
+- A question leaves the phone 24 hours after the time it asks about.
+- The notification is silent at any hour.
 - The broker password is typed into the settings and kept in the app's
   private storage, excluded from backups.
 

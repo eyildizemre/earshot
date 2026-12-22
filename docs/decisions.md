@@ -403,8 +403,8 @@ otherwise confirm itself, and no later one could repair it.
 
 ## D23 — 2026-12-14 — The app's question depends on the direction
 
-**Status:** Decided; the app asks only "was it you?" so far; refines D15; refined by
-D27 (a fourth answer to "did you hear it?")
+**Status:** Implemented, except the server side that sends the questions; refines D15;
+refined by D27 (a fourth answer to "did you hear it?")
 
 **Decision:** The app's user is in A.
 
@@ -477,7 +477,8 @@ hovered around the limit never set it off.
 
 ## D27 — 2026-12-17 — Questions are grouped by how long a person remembers
 
-**Status:** Decided; refines D15 and D23
+**Status:** Implemented in the app; the grouping and the pace are the server's part, not
+built yet; refines D15 and D23
 
 **Decision:**
 

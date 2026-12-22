@@ -19,16 +19,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eyildizemre.earshot.Answer
+import com.eyildizemre.earshot.Asked
 import com.eyildizemre.earshot.BrokerSettings
+import com.eyildizemre.earshot.Notices
 import com.eyildizemre.earshot.Notifications
 import com.eyildizemre.earshot.Question
 import com.eyildizemre.earshot.Questions
@@ -72,6 +76,7 @@ fun QuestionsScreen(onSettings: () -> Unit) {
             )
             if (ready) TextButton(onClick = { Sync.now(context) }) { Label(stringResource(R.string.check_now), color = Palette.accent) }
         }
+        if (ready) NoticeButton()
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -80,7 +85,7 @@ fun QuestionsScreen(onSettings: () -> Unit) {
                 item { Text(stringResource(R.string.no_questions), color = Palette.muted, modifier = Modifier.padding(4.dp)) }
             }
             if (open.isNotEmpty()) {
-                item { Section(stringResource(R.string.open), stringResource(R.string.prompt)) }
+                item { Section(stringResource(R.string.open)) }
                 items(open, key = { it.id }) { QuestionCard(it, onAnswer) }
             }
             if (answered.isNotEmpty()) {
@@ -94,23 +99,42 @@ fun QuestionsScreen(onSettings: () -> Unit) {
 @Composable
 private fun statusText(status: SyncStatus): String {
     val at = status.at ?: return stringResource(R.string.never_checked)
-    val time = at.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
     return if (status.error == null) {
-        stringResource(R.string.checked_at, time)
+        stringResource(R.string.checked_at, clock(at))
     } else {
-        stringResource(R.string.check_failed, time, status.error)
+        stringResource(R.string.check_failed, clock(at), status.error)
+    }
+}
+
+/** Records that the user heard something just now, and shows when it was last pressed. */
+@Composable
+private fun NoticeButton() {
+    val context = LocalContext.current
+    var pressedAt by rememberSaveable { mutableStateOf<Instant?>(null) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Choice(
+            stringResource(R.string.notice),
+            chosen = false,
+            onClick = {
+                val now = Instant.now()
+                Notices.add(context, now)
+                Sync.now(context)
+                pressedAt = now
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        pressedAt?.let {
+            Text(stringResource(R.string.noticed_at, clock(it)), color = Palette.muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
+        }
     }
 }
 
 @Composable
-private fun Section(name: String, caption: String? = null) {
-    Column(Modifier.padding(top = 12.dp, start = 4.dp)) {
-        Label(name, color = Palette.accent)
-        if (caption != null) Text(caption, color = Palette.text, fontSize = 17.sp, modifier = Modifier.padding(top = 6.dp))
-    }
+private fun Section(name: String) {
+    Label(name, Modifier.padding(top = 12.dp, start = 4.dp), color = Palette.accent)
 }
 
-/** One question: its window, the server's note, and the four answers, the chosen one marked. */
+/** One question: what it asks, its window, and its answers, the chosen one marked. */
 @Composable
 private fun QuestionCard(question: Question, onAnswer: (Question, Answer) -> Unit) {
     Column(
@@ -121,11 +145,9 @@ private fun QuestionCard(question: Question, onAnswer: (Question, Answer) -> Uni
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(window(question.start, question.end), color = Palette.text, fontSize = 17.sp)
-        if (question.note.isNotBlank()) {
-            Text(question.note, color = Palette.muted, fontStyle = FontStyle.Italic, fontSize = 14.sp)
-        }
-        Answer.entries.chunked(2).forEach { row ->
+        Text(stringResource(question.asked.text), color = Palette.text, fontSize = 17.sp)
+        Text(window(question.start, question.end), color = Palette.muted, fontSize = 14.sp)
+        question.asked.answers.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { answer ->
                     Choice(
@@ -143,21 +165,38 @@ private fun QuestionCard(question: Question, onAnswer: (Question, Answer) -> Uni
     }
 }
 
-private val Answer.label
+private val Asked.text
     get() = when (this) {
-        Answer.ME -> R.string.answer_me
-        Answer.NOT_ME -> R.string.answer_not_me
-        Answer.UNSURE -> R.string.answer_unsure
-        Answer.ROOMMATE -> R.string.answer_roommate
+        Asked.HEARD -> R.string.asked_heard
+        Asked.MINE -> R.string.asked_mine
     }
 
-/** "Sun, 6 Dec · 21:10 – 21:25" in the phone's zone; the end gets its own date if it falls on another day. */
+private val Answer.label
+    get() = when (this) {
+        Answer.YES -> R.string.answer_yes
+        Answer.NO -> R.string.answer_no
+        Answer.ME -> R.string.answer_me
+        Answer.NOT_ME -> R.string.answer_not_me
+        Answer.ROOMMATE -> R.string.answer_roommate
+        Answer.UNSURE -> R.string.answer_unsure
+        Answer.NO_IDEA -> R.string.answer_no_idea
+    }
+
+/** The time of day in the phone's zone, to the minute. */
+private fun clock(at: Instant): String =
+    at.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+
+/**
+ * "Sun, 6 Dec · 21:10 – 21:25" in the phone's zone. The end gets its own date
+ * if it falls on another day, and is left out if it falls in the same minute.
+ */
 private fun window(start: Instant, end: Instant): String {
-    val zone = ZoneId.systemDefault()
-    val date = DateTimeFormatter.ofPattern("EEE, d MMM")
-    val time = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-    val from = start.atZone(zone)
-    val to = end.atZone(zone)
-    val until = if (to.toLocalDate() == from.toLocalDate()) to.format(time) else "${to.format(date)} · ${to.format(time)}"
-    return "${from.format(date)} · ${from.format(time)} – $until"
+    val date = DateTimeFormatter.ofPattern("EEE, d MMM").withZone(ZoneId.systemDefault())
+    val from = "${date.format(start)} · ${clock(start)}"
+    val to = "${date.format(end)} · ${clock(end)}"
+    return when {
+        to == from -> from
+        date.format(end) == date.format(start) -> "$from – ${clock(end)}"
+        else -> "$from – $to"
+    }
 }
