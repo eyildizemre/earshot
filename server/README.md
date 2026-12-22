@@ -3,10 +3,11 @@
 The backend on the VPS: N1 publishes over MQTT, Telegraf writes the messages
 to InfluxDB, Grafana shows them. The self-report app on the phone is one more
 MQTT client: it takes questions from the broker and publishes its answers
-like a node.
+like a node. The asker turns the detected events into those questions.
 
 ```
 N1 --WSS--> Cloudflare --tunnel--> Mosquitto :9001 --> Telegraf --> InfluxDB <-- Grafana :3000 <-- browser
+phone <--WSS--> Cloudflare --tunnel--> Mosquitto :9001 <-- asker <-- InfluxDB
 N1, N2, N3 --HTTPS--> Cloudflare --tunnel--> nginx :9080 (firmware images)
 ```
 
@@ -20,6 +21,8 @@ N1, N2, N3 --HTTPS--> Cloudflare --tunnel--> nginx :9080 (firmware images)
   7-day shard groups.
 - **Grafana** listens on `127.0.0.1:3000`. Its InfluxDB data source is
   provisioned from `grafana/provisioning/` with a read-only token.
+- **The asker** (`asker/`) publishes at most one question every half hour,
+  about N1's events of that half hour, picked at random. It keeps no state.
 - **nginx** serves the firmware images in `ota/` on `127.0.0.1:9080`,
   read-only, one file per version (see "Releasing firmware").
 
@@ -83,8 +86,8 @@ None of them is tracked; all live only on the VPS.
 
 | What | Where | Also kept |
 | --- | --- | --- |
-| MQTT passwords (`n1`, `telegraf`, `phone`, `asker`, `control`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` and `control` in the password manager |
-| InfluxDB tokens for Telegraf (write) and Grafana (read) | `.env` | nowhere: create new ones if lost |
+| MQTT passwords (`n1`, `telegraf`, `phone`, `asker`, `control`) | hashed in `mosquitto/passwd` | `n1` in the firmware's untracked secrets file, `telegraf` in `.env`, `phone` in the app's settings and the password manager, `asker` in `.env` and the password manager, `control` in the password manager |
+| InfluxDB tokens for Telegraf (write), Grafana and the asker (read) | `.env` | nowhere: create new ones if lost |
 | InfluxDB and Grafana admin passwords | typed at setup | password manager |
 
 Generate MQTT passwords with `openssl rand -hex 24`: hex needs no quoting in
@@ -99,6 +102,7 @@ must print `1000`.
 
 1. **Laptop, from the repository root:** `scp -r server vps:earshot`.
    Later changes go file by file: `scp server/<path> vps:earshot/<path>`.
+   After a change in `asker/`: `sudo docker compose up -d --build asker`.
 
 2. **ACL, MQTT passwords and the session store.** Mosquitto refuses to
    start without readable files and warns if others can read them.
@@ -136,6 +140,7 @@ must print `1000`.
    ```sh
    sudo docker compose exec influxdb influx auth create --org earshot --write-bucket <ID> --description telegraf
    sudo docker compose exec influxdb influx auth create --org earshot --read-bucket <ID> --description grafana
+   sudo docker compose exec influxdb influx auth create --org earshot --read-bucket <ID> --description asker
    ```
 
 5. **`.env`**, readable only by its owner:
@@ -149,13 +154,15 @@ must print `1000`.
    MQTT_TELEGRAF_PASSWORD=
    INFLUX_TELEGRAF_TOKEN=
    INFLUX_GRAFANA_TOKEN=
+   MQTT_ASKER_PASSWORD=
+   INFLUX_ASKER_TOKEN=
    ```
 
 6. **Everything else:**
 
    ```sh
    sudo docker compose config --quiet && sudo docker compose up -d
-   sudo docker compose ps                          # five services, all Up
+   sudo docker compose ps                          # six services, all Up
    sudo docker compose logs telegraf | grep Connected   # Connected [ws://mosquitto:9001]
    ss -tlnp | grep -E ':(3000|9001|9080)'          # 127.0.0.1 only
    ```
@@ -203,7 +210,7 @@ must print `1000`.
 
 ## Asking the phone a question by hand
 
-Until the server produces questions from detected events. The first
+To try the way to the phone and back without a detected event. The first
 question reaches the phone only after the app has connected once, which
 creates its session; the app does that on saving its settings. Set `start`
 and `end` to a recent time: a question more than 24 hours old is dropped.

@@ -14,7 +14,7 @@ user phone
 topic read phone/questions
 topic write earshot/phone/selfreport
 
-# Publishes the phone's questions: by hand until the server produces them.
+# Publishes the phone's questions: the asker service, or by hand.
 user asker
 topic write phone/questions
 

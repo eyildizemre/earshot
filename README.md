@@ -90,8 +90,8 @@ the cell recovers or USB comes back.
 **The self-report app** (`app/`, Android) asks someone in A about detected
 events: "was it you?" for A's sound heard in B, "did you hear it?" for B's
 sound heard in A. The answers are the ground truth for the source and the
-audibility threshold. The phone never listens. The app is built; the server
-side that sends it questions is not yet.
+audibility threshold. The server asks at most one question every half hour,
+about a leak picked at random. The phone never listens.
 
 ## The privacy bound
 
@@ -157,7 +157,8 @@ The whole measurement: [docs/calibration.md](docs/calibration.md).
   publishes an update (`server/README.md`, "Releasing firmware");
   `tools/bands.py` generates the band filters.
 - `server/`: the backend on the VPS (Mosquitto, Telegraf, InfluxDB,
-  Grafana), its message format and how to set it up.
+  Grafana, and the program that asks the app's questions), its message
+  format and how to set it up.
 - `app/`: the Android self-report app.
 - `docs/`: `decisions.md` records why Earshot is built the way it is;
   `vocoder-test.md` and `calibration.md` are the two measurements above.

@@ -63,6 +63,20 @@ services:
     depends_on:
       - influxdb
 
+  asker:
+    # Turns N1's events into questions for the phone (asker/asker.py).
+    build: ./asker
+    # Python as the container's first process would ignore the stop signal.
+    init: true
+    environment:
+      MQTT_ASKER_PASSWORD: ${MQTT_ASKER_PASSWORD}
+      INFLUX_ASKER_TOKEN: ${INFLUX_ASKER_TOKEN}
+    mem_limit: 64m
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - influxdb
+
   ota:
     image: nginx:1.30.9-alpine
     # The firmware images, one file per version (README, "Releasing

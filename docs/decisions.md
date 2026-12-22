@@ -258,8 +258,7 @@ others.
 
 ## D15 — 2026-12-06 — The self-report app is one more MQTT client
 
-**Status:** Implemented, except the server side that sends the questions; refined by
-D23 (what it asks) and D27 (when it asks)
+**Status:** Implemented; refined by D23 (what it asks) and D27 (when it asks)
 
 **Decision:**
 
@@ -403,8 +402,8 @@ otherwise confirm itself, and no later one could repair it.
 
 ## D23 — 2026-12-14 — The app's question depends on the direction
 
-**Status:** Implemented, except the server side that sends the questions; refines D15;
-refined by D27 (a fourth answer to "did you hear it?")
+**Status:** Implemented; refines D15; refined by D27 (a fourth answer to "did you hear
+it?")
 
 **Decision:** The app's user is in A.
 
@@ -477,8 +476,8 @@ hovered around the limit never set it off.
 
 ## D27 — 2026-12-17 — Questions are grouped by how long a person remembers
 
-**Status:** Implemented in the app; the grouping and the pace are the server's part, not
-built yet; refines D15 and D23
+**Status:** Implemented; refines D15 and D23; superseded in part by D31 (one question at a
+time, not everything pending)
 
 **Decision:**
 
@@ -561,3 +560,26 @@ come back.
 with the record of power cuts, the two links tell the outages apart: no power, no
 Wi-Fi, or no server. A gap in the data then has a cause and is not mistaken for
 silence.
+
+---
+
+## D31 — 2026-12-22 — At most one question every half hour, picked at random
+
+**Status:** Implemented; supersedes D27 in part (a notification no longer carries
+everything pending)
+
+**Decision:**
+
+- Events in the same direction less than 5 minutes apart are one group.
+- Every half hour, one question is asked about one of the groups that ended since the
+  last time. When there are several, it is picked at random and the others are not asked
+  about. The rest of D27 stands.
+
+**Why:** On a day with 591 events, groups with gaps of up to 2 minutes would have meant
+166 questions, and with gaps of up to 5 minutes 81, more than anyone answers. With one
+every half hour it is about 38. The choice is random because always asking about the
+loudest leak would leave the quiet ones unknown and shift the audibility threshold of
+D23.
+
+**Rejected:** wider gaps. At 10 minutes some groups last over two hours, and one answer
+about two hours says nothing about a single sound.
