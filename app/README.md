@@ -25,8 +25,8 @@ The app is one more MQTT client of the server's broker (see
   sent to `earshot/phone/selfreport`, and disconnects. Visits run on opening
   the app, after an answer or a press of the button, and about every 15
   minutes by an alarm, which also wakes a sleeping phone and survives the app
-  being swiped away. An hourly WorkManager job sets the alarm again after the
-  phone restarts.
+  being swiped away. Every start of the app sets the alarm, and an hourly
+  WorkManager job has the app started again after the phone restarts.
 - A question covers one or more events close together, and its answer is
   written for each of them.
 - An answer can be corrected; each answer is a new line, and the latest one

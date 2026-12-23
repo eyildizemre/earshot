@@ -38,7 +38,8 @@ data class SyncStatus(val at: Instant? = null, val error: String? = null)
  * Each visit sets an alarm for the next, since only an alarm wakes a sleeping
  * phone: WorkManager's jobs wait until the system sees fit, which on some
  * phones is when the user next turns the screen on. An alarm does not survive
- * a restart of the phone, so an hourly job starts the chain again.
+ * a restart of the phone, but WorkManager then starts the app to restore its
+ * hourly job, and every start of the app sets the alarm as well.
  */
 object Sync {
     private const val TAG = "Sync"
@@ -59,10 +60,11 @@ object Sync {
         )
     }
 
-    /** Starts the hourly job, unless it already runs. */
+    /** Starts the hourly job, unless it already runs, and sets the alarm if there is a broker to visit. */
     fun schedule(context: Context) {
         val request = PeriodicWorkRequestBuilder<SyncWorker>(1, TimeUnit.HOURS).setConstraints(online).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+        if (BrokerSettings.load(context).complete) setAlarm(context)
     }
 
     private fun setAlarm(context: Context) {
