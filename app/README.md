@@ -37,7 +37,9 @@ The app is one more MQTT client of the server's broker (see
   private storage, excluded from backups.
 
 On phones whose battery saving stops background work, the settings screen
-asks for the exemption from battery optimisation.
+asks for the exemption from battery optimisation. Some phones also have
+their own setting for which apps may start by themselves and run in the
+background; the app has to be allowed there too.
 
 ## Build and install
 
