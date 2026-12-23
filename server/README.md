@@ -45,13 +45,34 @@ bands,node=n2,area=kitchen b125=-52.4,b250=-47.1,b500=-44.8,b1k=-46.2,b2k=-51.9,
 status,node=n2,area=kitchen battery_mv=3712i,usb=false,rssi=-48i,uptime_s=3600i,fw="0.3.0",reset="poweron",ota_failed="" 1797370200000000000
 ```
 
-Levels are uncalibrated dBFS, floored at -120. `seq` counts a node's
-frames; its gaps show lost ESP-NOW packets. `cut`, only on some frames, is
-the milliseconds of the frame left out for the node's own radio, which
-disturbs the lowest bands; the levels are the rest's. Every measurement is described
-in `docs/scratch/firmware-design.md`, section 6. Telegraf passes lines
-through unparsed, so new measurements and fields need no server change; a
-field's type, once written, must not change.
+Telegraf passes lines through unparsed, so new measurements and fields need
+no server change; a field's type, once written, must not change.
+
+| Measurement | Written | Fields |
+| --- | --- | --- |
+| `bands` | 5 a second for N1 and N2, one line per frame | `b125` to `b4k`: the bands' levels, uncalibrated dBFS, floored at -120. `seq` counts the node's frames; its gaps show lost ESP-NOW packets. `cut`, only on some frames: the milliseconds left out for the node's own radio, which disturbs the lowest bands; the levels are the rest's. At 200, the whole frame, nothing is left out |
+| `event` | when a leak starts and again when it ends | see below |
+| `door` | at each opening and closing, and every 3 hours | `open` |
+| `status` | once a minute for N1 and N2, at each report for N3 | `battery_mv`; `usb`; `rssi`, of the access point for N1, of the node's packets at N1 for the others; `uptime_s`; `fw`; `reset`, the last reset's cause; `ota_failed`, the last version that rolled back. N1 only: `channel` and `bssid` of its access point, `queued`, the messages not yet delivered |
+| `power` | when a power cut starts and when it ends | `mains` |
+| `link` | when N1's Wi-Fi or broker link goes down or comes back, sent once both are up | `wifi`, `mqtt`, and while Wi-Fi is down `reason`, why it was lost (ESP-IDF's `wifi_err_reason_t`) |
+| `config` | when N1 loads its detection settings | the settings (`firmware/src/detect.h`), numbered by `version` |
+| `radio` | once a minute, N1 only | how the radio disturbs the microphone: `b125` and `b250` as lists of 5 ms steps around the packets, in dB, for packets received and sent (`kind`), before and after the cut (`stage`); `marks`, how many packets |
+| `calibration` | by hand, after a calibration (`docs/calibration.md`) | the correction to add to each band of the node |
+
+An event's two lines carry the same timestamp, the start of its first
+matching window, so InfluxDB merges them into one point:
+
+```
+event,by=n1,from=kitchen,to=room1 id="ev-kitchen-room1-1797370195300",rule="hold",cfg=1i,n2_b125=-52.7,n1_b125=-63.1,diff_b125=10.4,... 1797370195300000000
+event,by=n1,from=kitchen,to=room1 id="ev-kitchen-room1-1797370195300",rule="hold",cfg=1i,n2_b125=-51.9,n1_b125=-62.5,diff_b125=10.6,...,end=1797370212800000000i 1797370195300000000
+```
+
+`from` is the area whose sound reached `to`. `rule` says what made the match,
+`hold` or `nearmiss`, and `cfg` which `config` version was in force. For
+every band, `n1_` and `n2_` are the nodes' mean levels over the event so far
+and `diff_` is the source's minus the other's. `by=n1` marks N1's own verdict,
+apart from any recomputed later on the server.
 
 The phone's messages come the same way, on `earshot/phone/selfreport`. An
 answer is one line for each event its question covers, stamped with the time
