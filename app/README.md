@@ -58,6 +58,25 @@ of the machine that builds it. Do not use a debug build day to day: anyone
 with USB debugging access to the phone can read the broker password out of
 it, and it scrolls less smoothly.
 
+## First start
+
+Until a broker password is saved, the app opens on its settings.
+
+1. **URL:** filled in with the address of the server this app was written for
+   (`DEFAULT_URL` in `Broker.kt`). With a server of your own, change it before
+   typing a password, or the password goes to the wrong server.
+2. **User and password:** `phone`, and the password it was given in
+   `../server/README.md`, "Setup", step 2.
+3. **Delivery:** allow notifications and background checks.
+
+Questions come once N1 has recorded a leak, at most one every half hour. To
+try the way without one: `../server/README.md`, "Asking the phone a question
+by hand".
+
+The questions name the room and the kitchen. For other areas, change
+`asked_heard`, `asked_mine` and `answer_roommate` in
+`src/main/res/values/strings.xml` and `values-tr/strings.xml`.
+
 ## Design
 
 Taken from eyildizemre.com and Varaka, dark only:

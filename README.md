@@ -155,6 +155,46 @@ microphone's datasheet disagrees), so no panel shows dB SPL.
 
 The whole measurement: [docs/calibration.md](docs/calibration.md).
 
+## Running your own
+
+Earshot needs a server with Docker and a hostname for each of its three
+public services. It has been installed in one place so far, and what belongs
+to that place is written in the code and has to be changed:
+
+| What | Where |
+|---|---|
+| the hostnames | `firmware/src/uplink.cpp`, `firmware/src/ota.cpp`, `firmware/release.sh`, `server/compose.yaml` and the app's `Broker.kt` |
+| the boards' MAC addresses | `firmware/src/node.cpp` |
+| the words "room" and "kitchen" | the app's `strings.xml` (English and Turkish) and the titles and labels in `server/grafana/provisioning/dashboards/` |
+| the dashboards' start date, quiet levels and time zone | `server/README.md`, "Dashboards and the alert" |
+
+The data calls the two areas `room1` and `kitchen`. The names are only
+labels: keeping them is simplest, since the firmware, the asker and the
+dashboards' queries all have to agree on them.
+
+1. **The server:** `server/README.md`, "Setup". `vps`, there and in
+   `firmware/release.sh`, is the server's name in the laptop's ssh
+   configuration.
+2. **The wiring:**
+
+   | Pin | N1 and N2 | N3 |
+   |---|---|---|
+   | D0 | battery voltage, halved by two 1 MΩ resistors, 100 nF to GND | the same |
+   | D1 | the 5V pin, halved by two 1 MΩ resistors | the reed switch to GND, 1 MΩ to 3V3 |
+   | D3 | the red LED through 220 Ω | |
+   | D8, D9, D10 | the INMP441's SCK, WS and SD; its VDD to 3V3, its GND and L/R to GND | |
+
+   A node tells mains from battery, and a full cell from an empty one, by
+   these voltages: with a divider missing it may take its battery for empty
+   and sleep.
+3. **The firmware**, with PlatformIO: `pio run -t upload` in `firmware/`. A
+   board that is not in `node.cpp` prints its MAC address over USB serial
+   every 5 seconds; add it there and upload again. Then write the secrets
+   with `provision.py`, whose first lines say how. The Wi-Fi network has to
+   be open.
+4. **The calibration**, before the nodes go up: `docs/calibration.md`.
+5. **The app:** `app/README.md`, "Build and install" and "First start".
+
 ## Layout
 
 - `firmware/`: the node firmware (PlatformIO), one image for all three

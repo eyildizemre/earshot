@@ -264,9 +264,10 @@ it as JSON. Grafana reads the dashboards again within seconds of an `scp`; a
 change in `alerting/` needs `sudo docker compose restart grafana`.
 
 The queries name the areas `room1` and `kitchen`, as `firmware/src/node.cpp`
-does. Two things in `earshot.json` belong to one installation: the constant
-`mounted`, before which nothing is shown, and each band's level on a quiet
-night, in the query of the first chart.
+does. Some things in the dashboards belong to one installation: in
+`earshot.json` the constant `mounted`, before which nothing is shown, and each
+band's level on a quiet night, in the query of the first chart; in both files
+the time zone, `Europe/Skopje`.
 
 **The alert** writes to Telegram when N1 or N2 has sent nothing for 10
 minutes, or N3 for 7 hours, and again when it is back. It needs a bot:
