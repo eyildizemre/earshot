@@ -1,7 +1,7 @@
 // The microphone and the per-band levels a node sends: BAND_COUNT bands
 // (bands.h) at FRAME_RATE frames a second. These two numbers are the privacy
 // bound, chosen by the vocoder test and the frame-rate test
-// (docs/scratch/firmware-design.md, s.1).
+// (docs/decisions.md D7, D24, D28).
 
 #pragma once
 

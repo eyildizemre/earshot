@@ -1,4 +1,4 @@
-// N3, the door (docs/scratch/firmware-design.md, s.5). It deep-sleeps and
+// N3, the door (docs/decisions.md D21). It deep-sleeps and
 // wakes on the reed, on the opposite of the door's current level, so opening
 // and closing are both caught, and every 3 hours for a heartbeat: over the
 // break the door may not move for weeks, and without one "closed" and "dead"

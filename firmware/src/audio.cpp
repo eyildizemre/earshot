@@ -8,7 +8,7 @@
 #include <math.h>
 #include <string.h>
 
-// Wiring (docs/scratch/pin-map.md); L/R to GND puts the mic in the left slot.
+// The mic's wiring; its L/R to GND puts it in the left slot.
 constexpr int8_t PIN_SCK = D8;
 constexpr int8_t PIN_WS = D9;
 constexpr int8_t PIN_SD = D10;
@@ -21,7 +21,7 @@ constexpr int QUEUE_FRAMES = 5 * FRAME_RATE;      // rides out a few seconds of 
 
 static_assert(SAMPLE_RATE % FRAME_RATE == 0, "a frame must be a whole number of samples");
 
-// The radio's disturbance (docs/scratch/radio-fix-design.md) is left out in
+// The radio's disturbance (docs/decisions.md D29) is left out in
 // 5 ms sub-blocks: each one that overlaps a radio mark, from CUT_BEFORE
 // before it to CUT_AFTER after it. The window covers the burst, the wait for
 // the acknowledgement and the lowest band's ringing.

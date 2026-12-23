@@ -1,5 +1,5 @@
 // Which node this board is. One image runs on all three boards; the MAC
-// address decides the role and the area (docs/scratch/pin-map.md).
+// address decides the role and the area.
 
 #pragma once
 

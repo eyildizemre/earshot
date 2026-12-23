@@ -1,4 +1,4 @@
-// Batteries and power cuts (docs/scratch/firmware-design.md, s.8).
+// Batteries and power cuts (docs/decisions.md D14, D25).
 //
 // Below BATTERY_LOW_MV a node on battery sleeps: lower, a cell loses health
 // and the board's 3.3 V regulator can no longer hold its output. It wakes

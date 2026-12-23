@@ -1,7 +1,6 @@
-// earshot node firmware, one image for N1, N2 and N3
-// (docs/scratch/firmware-design.md). The board finds its role by its MAC
-// address and runs it once its secrets are provisioned; until then it only
-// answers provisioning commands over USB serial.
+// earshot node firmware, one image for N1, N2 and N3. The board finds its
+// role by its MAC address and runs it once its secrets are provisioned; until
+// then it only answers provisioning commands over USB serial.
 
 #include <Arduino.h>
 #include <esp_mac.h>

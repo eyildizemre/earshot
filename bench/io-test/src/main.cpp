@@ -3,7 +3,7 @@
 // reads the dividers on D0 and D1, doubled back to the voltage at their top,
 // to compare with a multimeter.
 //
-// Wiring (docs/scratch/pin-map.md):
+// Wiring:
 //   D3, D4, D5 -> 220R -> one LED leg each; the longest leg (common cathode) -> GND
 //   D0: battery divider midpoint (top -1M- D0 -1M- GND, 100 nF D0-GND)
 //   D1: USB-presence divider midpoint (5V -1M- D1 -1M- GND)

@@ -1,5 +1,5 @@
-// Detection on N1 (docs/scratch/firmware-design.md, s.3): whether one
-// area's sound reaches the other node.
+// Detection on N1 (docs/decisions.md D8, D18, D19): whether one area's
+// sound reaches the other node.
 //
 // Once a second N1 compares the last few seconds of both nodes' band levels:
 // per band, how closely the two envelopes rise and fall together (Pearson's

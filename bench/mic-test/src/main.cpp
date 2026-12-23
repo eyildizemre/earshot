@@ -3,8 +3,8 @@
 // Sending 'r' over serial streams a short raw recording instead; record.py
 // on the host saves it as a WAV file, to check by ear that the audio is clean.
 //
-// Wiring (docs/scratch/pin-map.md): SCK -> D8, WS -> D9, SD -> D10,
-// VDD -> 3V3, GND -> GND, L/R -> GND (left slot).
+// Wiring: SCK -> D8, WS -> D9, SD -> D10, VDD -> 3V3, GND -> GND,
+// L/R -> GND (left slot).
 
 #include <Arduino.h>
 #include <ESP_I2S.h>
