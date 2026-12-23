@@ -20,6 +20,12 @@ privacy, which is what the band and frame-rate choice below is about.
 
 ## How it works
 
+![The Grafana dashboard: today's leaks each way, the last leak and the door, then a day of sound levels, leaks and door openings](docs/dashboard.png)
+
+*A day on the dashboard: how loud the room (blue) and the kitchen (orange)
+were, whose sound reached the other side, and when the room's door was open
+(yellow).*
+
 Earshot watches two neighbouring areas, called A and B here. The detection
 only compares the levels of the two, so it is not tied to a particular
 layout. So far it has been installed in one place, a dorm: A is a room, B
