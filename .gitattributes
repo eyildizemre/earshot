@@ -1,0 +1,4 @@
+# Line endings stay as committed on every system: the shell script and the
+# server's files must have LF, also in a Windows checkout.
+* text=auto eol=lf
+*.bat -text
