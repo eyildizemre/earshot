@@ -49,11 +49,14 @@ untracked `local.properties` as `sdk.dir=...`.
 
 ```sh
 export JAVA_HOME=<android-studio>/jbr
-./gradlew assembleDebug testDebugUnitTest lintDebug
-adb install -r build/outputs/apk/debug/Earshot-debug.apk
+./gradlew assembleRelease testDebugUnitTest lintDebug
+adb install -r build/outputs/apk/release/Earshot-release.apk
 ```
 
-The app is installed as a debug build only; it is never published.
+The app is never published, so the release build is signed with the debug key
+of the machine that builds it. Do not use a debug build day to day: anyone
+with USB debugging access to the phone can read the broker password out of
+it, and it scrolls less smoothly.
 
 ## Design
 

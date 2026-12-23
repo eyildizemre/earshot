@@ -17,6 +17,14 @@ android {
         versionName = "0.2"
     }
 
+    buildTypes {
+        release {
+            // The app is never published, so the debug key of the machine
+            // that builds it is enough.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
