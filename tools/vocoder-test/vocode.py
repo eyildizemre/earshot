@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Noise-vocode the mic takes at candidate band counts and frame rates.
 
 Each version keeps only what a node would send: one level per band per

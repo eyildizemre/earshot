@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+#
 # Builds the firmware, copies the image to the update server and checks that
 # it is served intact. Then prints the command that announces it, to run on
 # the VPS in ~/earshot (server/README.md, "Releasing firmware").

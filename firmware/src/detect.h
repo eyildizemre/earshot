@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Detection on N1 (docs/decisions.md D8, D18, D19): whether one area's
 // sound reaches the other node.
 //

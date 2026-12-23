@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Uplink bench test: joins Wi-Fi and publishes a heartbeat to the earshot
 // broker every 10 s, over MQTT over WebSocket with TLS: the path N1 uses.
 // Each message is one line of InfluxDB line protocol, e.g.

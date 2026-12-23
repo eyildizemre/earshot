@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // ESP-NOW bench test, N1's side: joins Wi-Fi like bench/uplink-test, receives
 // N2's frames over ESP-NOW and forwards each to the broker as one line of
 // InfluxDB line protocol, e.g.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The ESP-NOW link between N1 and the other two nodes: encrypted unicast,
 // keys from NVS. N2 and N3 send reports; N1 answers each packet.
 

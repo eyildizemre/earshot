@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Updates over HTTPS from the update server, and the rollback guard.
 //
 // A new version boots unconfirmed. It confirms itself once it has shown that

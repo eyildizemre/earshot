@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // N3, the door (docs/decisions.md D21). It deep-sleeps and
 // wakes on the reed, on the opposite of the door's current level, so opening
 // and closing are both caught, and every 3 hours for a heartbeat: over the

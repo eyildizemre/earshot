@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Per-band offsets between N2's and N1's microphones, from two layouts.
 
 Reads record.py's takes. Both boxes hear the same pink noise side by side,

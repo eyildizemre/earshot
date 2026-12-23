@@ -178,3 +178,11 @@ The whole measurement: [docs/calibration.md](docs/calibration.md).
     forwards them to the server with its own heartbeat.
   - `io-test/`: lights the RGB LED's pins in turn and reads the battery and
     USB-presence dividers.
+
+## License
+
+Copyright © 2026 Emre Yıldız
+
+Earshot is free software, licensed under the
+[GNU General Public License v3.0 only](LICENSE).
+Code contributions are not accepted.

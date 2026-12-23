@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // IO bench test for N1 and N2: lights D3, D4 and D5 one at a time, one step
 // every 3 s, so the LED colour on each pin can be noted, and on every step
 // reads the dividers on D0 and D1, doubled back to the voltage at their top,

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Asks the phone about the leaks N1 detects.
 
 Every half hour this groups N1's events into episodes (events of one area

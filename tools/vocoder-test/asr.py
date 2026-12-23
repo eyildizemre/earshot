@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """The machine check of the vocoder test: a speech recogniser in the
 attacker's place. Whisper (small, through faster-whisper) transcribes the
 files vocode.py wrote.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // N1's connection to the server: MQTT over WebSocket and TLS, through the
 // Cloudflare tunnel. The client reconnects on its own after a drop.
 

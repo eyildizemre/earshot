@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Batteries and power cuts (docs/decisions.md D14, D25).
 //
 // Below BATTERY_LOW_MV a node on battery sleeps: lower, a cell loses health

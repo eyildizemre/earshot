@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Write a node's secrets into its NVS over USB serial.
 
 The firmware image holds no secret. This script reads them from

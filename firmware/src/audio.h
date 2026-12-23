@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The microphone and the per-band levels a node sends: BAND_COUNT bands
 // (bands.h) at FRAME_RATE frames a second. These two numbers are the privacy
 // bound, chosen by the vocoder test and the frame-rate test

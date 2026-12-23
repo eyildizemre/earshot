@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // When this node's radio sent or received an ESP-NOW packet. The exchange
 // disturbs the microphone's lowest bands for a few milliseconds, and the
 // audio task leaves those moments out of its frames (audio.cpp).

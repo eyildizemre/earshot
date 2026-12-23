@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Record raw audio from N1 and N2 at the same time, both running mic-test.
 
 Unlike bench/mic-test/record.py, nothing is filtered or scaled: the samples

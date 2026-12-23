@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Write pink.wav: pink noise for the side-by-side calibration.
 
 Pink noise has equal energy per octave, so every band gets a similar level.

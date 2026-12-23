@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // N1's place on the Wi-Fi network: joins it, comes back after a drop, and
 // leaves a weak access point (docs/decisions.md D26, D32).
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The node's secrets live in NVS, never in the image, so an update can be
 // served to anyone and N2 and N3 never hold the server password.
 // provision.py writes them once over USB serial with these commands, one per

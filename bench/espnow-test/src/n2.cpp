@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // ESP-NOW bench test, N2's side: every 5 s, send one frame to N1 and see
 // whether N1's radio acknowledged it.
 //

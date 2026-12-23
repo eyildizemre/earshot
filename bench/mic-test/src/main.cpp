@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // INMP441 bench test: reads the microphone over I2S and prints its level
 // ten times a second, so speaking or clapping near it should move the bar.
 // Sending 'r' over serial streams a short raw recording instead; record.py

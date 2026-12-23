@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // What N1 and N2 share: their addresses, the frame N2 sends, and the check
 // that a build runs on the board it was made for.
 

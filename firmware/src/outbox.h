@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // N1's messages for the server, kept in PSRAM until the broker acknowledges
 // them, so an outage of about six hours loses nothing; past that the oldest go
 // first. Each message is one node's lines for earshot/<node>. Bands are kept

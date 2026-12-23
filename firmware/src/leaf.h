@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // What N2 and N3 share: the ESP-NOW link to N1, and what N1's answers carry
 // (this version's confirmation, the LED verdict, an update to install).
 

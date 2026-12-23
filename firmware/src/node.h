@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Emre Yıldız
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Which node this board is. One image runs on all three boards; the MAC
 // address decides the role and the area.
 

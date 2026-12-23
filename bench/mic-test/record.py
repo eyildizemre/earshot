@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Emre Yıldız
+# SPDX-License-Identifier: GPL-3.0-only
+
 """Save a short recording from the mic-test firmware as a WAV file.
 
 Opening the port resets the board, so the recording starts once it has
