@@ -976,7 +976,7 @@
       "id": 11,
       "type": "barchart",
       "title": "Did you hear the kitchen?",
-      "description": "What the person in the room answered on the phone about the kitchen's leaks. No idea: asleep or away.",
+      "description": "What the person in the room answered on the phone about the kitchen's leaks. No idea: asleep or away. One answer can cover several leaks; each leak is counted.",
       "gridPos": {
         "x": 12,
         "y": 46,
@@ -1048,7 +1048,7 @@
       "id": 12,
       "type": "barchart",
       "title": "Was the room's sound you?",
-      "description": "What the person in the room answered on the phone about the room's leaks.",
+      "description": "What the person in the room answered on the phone about the room's leaks. One answer can cover several leaks; each leak is counted.",
       "gridPos": {
         "x": 18,
         "y": 46,
