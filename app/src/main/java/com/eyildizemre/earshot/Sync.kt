@@ -84,10 +84,14 @@ object Sync {
         )
     }
 
-    /** A visit as soon as the phone is online, after any that is already queued. */
+    /**
+     * A visit as soon as the phone is online. It takes the place of one still
+     * waiting, which after failures may wait minutes or hours for its retry;
+     * a visit already under way finishes first.
+     */
     fun now(context: Context) {
         val request = OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).build()
-        WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, request)
     }
 
     /**
