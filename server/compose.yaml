@@ -60,6 +60,7 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
       GF_SERVER_ROOT_URL: https://earshot.eyildizemre.com
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_AUTH_BASIC_PASSWORD_POLICY: "true"
     mem_limit: 512m
     restart: unless-stopped
     depends_on:

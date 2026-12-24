@@ -22,7 +22,8 @@ N1, N2, N3 --HTTPS--> Cloudflare --tunnel--> nginx :9080 (firmware images)
 - **Grafana** listens on `127.0.0.1:3000`. Everything in it comes from
   `grafana/provisioning/`: the InfluxDB data source with a read-only token,
   the two dashboards, and an alert to Telegram when a node falls silent (see
-  "Dashboards and the alert").
+  "Dashboards and the alert"). No anonymous access: besides the admin, only
+  invited viewers (see "Letting someone view the dashboards").
 - **The asker** (`asker/`) publishes at most one question every half hour,
   about N1's events of that half hour, picked at random. It keeps no state.
 - **nginx** serves the firmware images in `ota/` on `127.0.0.1:9080`,
@@ -322,6 +323,22 @@ mp /w/passwd <user>       # add, or change the password
 mp -D /w/passwd <user>    # remove
 sudo docker compose restart mosquitto
 ```
+
+## Letting someone view the dashboards
+
+Others come in as Viewers: they see both dashboards and change nothing. A
+Viewer can also query the data source from the browser, since Grafana OSS
+has no per-data-source permissions, so they see the same data the
+dashboards are drawn from. `GF_AUTH_BASIC_PASSWORD_POLICY` in `compose.yaml`
+makes every password set from then on follow Grafana's strong password
+policy.
+
+1. Administration → Users and access → Users → Organization users → Invite:
+   the person's email, role Viewer, "Send invite email" off, since the
+   server sends no mail.
+2. The invite then waits under the pending invites, where Copy Invite gives
+   its link: send it yourself. The person opens it and sets their own
+   password. A link is valid for 24 hours; after that, invite again.
 
 ## Removal
 
