@@ -1,0 +1,57 @@
+# Builds and tests everything from a fresh clone, as the guide in the
+# README expects anyone to: the firmware, the app and the asker.
+
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('firmware/platformio.ini') }}
+      - run: pip install platformio
+      - run: pio run -d firmware
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            app/*.gradle.kts
+            app/gradle/libs.versions.toml
+            app/gradle/wrapper/gradle-wrapper.properties
+      - run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+
+  asker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server/asker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false
+      # The versions the Dockerfile installs.
+      - run: uv run --no-project --python 3.14 --with paho-mqtt==2.1.0 python -m unittest
