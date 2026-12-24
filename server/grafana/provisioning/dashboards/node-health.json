@@ -198,7 +198,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -213,7 +213,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -358,7 +358,7 @@
           "min": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#338ced"
+            "fixedColor": "#e76624"
           }
         },
         "overrides": []
@@ -564,7 +564,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -579,7 +579,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -662,7 +662,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -677,7 +677,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]

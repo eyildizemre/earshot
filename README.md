@@ -22,7 +22,7 @@ privacy, which is what the band and frame-rate choice below is about.
 
 ![The Grafana dashboard: today's leaks each way, the last leak and the door, then a day of sound levels, leaks and door openings](docs/dashboard.png)
 
-*A day on the dashboard: how loud the room (blue) and the kitchen (orange)
+*A day on the dashboard: how loud the room (orange) and the kitchen (blue)
 were, whose sound reached the other side, and when the room's door was open
 (yellow).*
 

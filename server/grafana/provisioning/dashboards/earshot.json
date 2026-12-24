@@ -73,7 +73,7 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#338ced"
+            "fixedColor": "#e76624"
           },
           "noValue": "0"
         },
@@ -122,7 +122,7 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#e76624"
+            "fixedColor": "#338ced"
           },
           "noValue": "0"
         },
@@ -186,7 +186,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -201,7 +201,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -334,7 +334,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -349,7 +349,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -372,7 +372,7 @@
       "id": 6,
       "type": "state-timeline",
       "title": "Whose sound got out, and the room's door",
-      "description": "Blue: the room's sound reached the kitchen. Orange: the kitchen's sound reached the room. The door: green while closed, yellow while open.",
+      "description": "Orange: the room's sound reached the kitchen. Blue: the kitchen's sound reached the room. The door: green while closed, yellow while open.",
       "gridPos": {
         "x": 0,
         "y": 14,
@@ -409,11 +409,11 @@
               "type": "value",
               "options": {
                 "leak from the room": {
-                  "color": "#338ced",
+                  "color": "#e76624",
                   "index": 0
                 },
                 "leak from the kitchen": {
-                  "color": "#e76624",
+                  "color": "#338ced",
                   "index": 1
                 },
                 "no leak": {
@@ -502,7 +502,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#338ced"
+                  "fixedColor": "#e76624"
                 }
               }
             ]
@@ -517,7 +517,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#e76624"
+                  "fixedColor": "#338ced"
                 }
               }
             ]
@@ -595,19 +595,19 @@
                 "value": null
               },
               {
-                "color": "#0d3567",
+                "color": "#4f2511",
                 "value": 1
               },
               {
-                "color": "#1753a3",
+                "color": "#8a3c17",
                 "value": 5
               },
               {
-                "color": "#2073d6",
+                "color": "#c9541c",
                 "value": 15
               },
               {
-                "color": "#2f95ff",
+                "color": "#ff7a2e",
                 "value": 30
               }
             ]
@@ -742,19 +742,19 @@
                 "value": null
               },
               {
-                "color": "#4f2511",
+                "color": "#0d3567",
                 "value": 1
               },
               {
-                "color": "#8a3c17",
+                "color": "#1753a3",
                 "value": 5
               },
               {
-                "color": "#c9541c",
+                "color": "#2073d6",
                 "value": 15
               },
               {
-                "color": "#ff7a2e",
+                "color": "#2f95ff",
                 "value": 30
               }
             ]
@@ -931,11 +931,11 @@
                     "type": "value",
                     "options": {
                       "Room → kitchen": {
-                        "color": "#338ced",
+                        "color": "#e76624",
                         "index": 0
                       },
                       "Kitchen → room": {
-                        "color": "#e76624",
+                        "color": "#338ced",
                         "index": 1
                       }
                     }
@@ -1001,7 +1001,7 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#e76624"
+            "fixedColor": "#338ced"
           },
           "decimals": 0,
           "min": 0,
@@ -1073,7 +1073,7 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#338ced"
+            "fixedColor": "#e76624"
           },
           "decimals": 0,
           "min": 0,
