@@ -20,10 +20,11 @@ question is how many bands, and how many frames a second, are too few.
 
 ## Method
 
-**Recordings.** Three takes of free speech in Turkish, 5 seconds each, recorded with N1's
-own microphone in its closed box: two at 20 to 30 cm, facing the box, and one a step or
-two away, louder, partly turned away and walking. Speech right beside a node is the worst
-case for privacy; speech that has crossed a wall is weaker.
+**Recordings.** Eight takes of free speech in Turkish, 5 seconds each, were recorded with
+N1's own microphone in its closed box, and three of them were listened to: two at 20 to
+30 cm, facing the box, and one a step or two away, louder, partly turned away and
+walking. Speech right beside a node is the worst case for privacy; speech that has crossed
+a wall is weaker.
 
 **Reduction.** Each take was reduced to what a node would send, at 4, 6, 8, and 12 bands
 and at 5, 10, and 20 frames a second. The bands divide 88 Hz to 5.7 kHz evenly on a
@@ -38,8 +39,9 @@ clearer version could give the words away. Two controls came last: 4 bands at 10
 a second, close to Shannon's condition, and the clean recording. The doubtful files were
 played several times, also at half speed.
 
-**The listener** was also the speaker (me) and partly remembered what had been said. That
-makes recognising it easier, not harder.
+**The listener** was also the speaker (me). The takes were listened to the morning after
+they were recorded, and by then what had been said was forgotten. Knowing the voice still
+makes recognising it easier, but the sentences were not known.
 
 **A speech recogniser**, Whisper small, was given the same files.
 
