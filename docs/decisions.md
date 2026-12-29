@@ -671,7 +671,7 @@ reports every 3 hours, so 7 hours means it missed two reports.
 
 - What Earshot finds is split by time. "Earshot" opens with the last 24 hours: the
   counts, the sound, the leaks and the door. "Earshot, week" opens with seven days,
-  today included: the leaks hour by hour, and the answers.
+  today included: the sound, the leaks hour by hour, and the answers.
 - On both, every panel follows the time picker. The only exceptions say so in their
   titles: the latest leak and the door now.
 - A direction without a leak is shown as empty, not left out.

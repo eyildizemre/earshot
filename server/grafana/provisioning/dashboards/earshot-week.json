@@ -1,14 +1,14 @@
 {
   "uid": "earshot-week",
   "title": "Earshot, week",
-  "description": "When sound gets through over the days, and what the person in the room answered.",
+  "description": "How loud it is and when sound gets through over the days, and what the person in the room answered.",
   "tags": [
     "earshot"
   ],
   "timezone": "Europe/Skopje",
   "editable": false,
   "graphTooltip": 1,
-  "refresh": "1m",
+  "refresh": "5m",
   "time": {
     "from": "now-6d/d",
     "to": "now"
@@ -46,12 +46,97 @@
   "panels": [
     {
       "id": 1,
+      "type": "timeseries",
+      "title": "How much louder than a quiet night",
+      "description": "How far each area is above its own level on a quiet night, averaged over its six bands. 10 dB more sounds about twice as loud.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"dict\"\n\n// Each band's level on a quiet night: the 10th percentile of the one-minute\n// means, 02:00 to 06:00, 19 to 22 December 2026, with the room empty.\nquiet = dict.fromList(pairs: [\n  {key: \"n1b125\", value: -81.1}, {key: \"n1b250\", value: -85.2}, {key: \"n1b500\", value: -85.5}, {key: \"n1b1k\", value: -87.9}, {key: \"n1b2k\", value: -86.7}, {key: \"n1b4k\", value: -84.6},\n  {key: \"n2b125\", value: -80.9}, {key: \"n2b250\", value: -83.3}, {key: \"n2b500\", value: -84.3}, {key: \"n2b1k\", value: -85.6}, {key: \"n2b2k\", value: -83.8}, {key: \"n2b4k\", value: -81.6},\n])\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nfrom(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"bands\" and r._field =~ /^b/)\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      _time: r._time,\n      _field: if r.area == \"room1\" then \"Room\" else \"Kitchen\",\n      _value: r._value - dict.get(dict: quiet, key: r.node + r._field, default: 0.0),\n    }))\n  |> group(columns: [\"_field\", \"_time\"])\n  |> mean()\n  |> group(columns: [\"_field\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dB",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1.5,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisGridShow": true,
+            "axisSoftMin": 0,
+            "axisWidth": 60
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Room"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e76624"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kitchen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#338ced"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 2,
       "type": "table",
       "title": "Room → kitchen, hour by hour",
       "description": "How many leaks began in each hour. The stronger the colour, the more.",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 10,
         "w": 24,
         "h": 10
       },
@@ -192,13 +277,13 @@
       ]
     },
     {
-      "id": 2,
+      "id": 3,
       "type": "table",
       "title": "Kitchen → room, hour by hour",
       "description": "How many leaks began in each hour. The stronger the colour, the more.",
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 20,
         "w": 24,
         "h": 10
       },
@@ -339,13 +424,13 @@
       ]
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "barchart",
       "title": "Did you hear the kitchen?",
       "description": "What the person in the room answered on the phone about the kitchen's leaks. No idea: asleep or away. One answer can cover several leaks; each leak is counted.",
       "gridPos": {
         "x": 0,
-        "y": 20,
+        "y": 30,
         "w": 12,
         "h": 10
       },
@@ -411,13 +496,13 @@
       }
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "barchart",
       "title": "Was the room's sound you?",
       "description": "What the person in the room answered on the phone about the room's leaks. One answer can cover several leaks; each leak is counted.",
       "gridPos": {
         "x": 12,
-        "y": 20,
+        "y": 30,
         "w": 12,
         "h": 10
       },
@@ -498,16 +583,6 @@
       {
         "display": "30 days, with today",
         "from": "now-29d/d",
-        "to": "now"
-      },
-      {
-        "display": "90 days, with today",
-        "from": "now-89d/d",
-        "to": "now"
-      },
-      {
-        "display": "180 days, with today",
-        "from": "now-179d/d",
         "to": "now"
       }
     ]
