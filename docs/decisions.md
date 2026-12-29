@@ -617,7 +617,8 @@ rehearsal a version that cannot come back would never be rolled back.
 
 ## D33 — 2026-12-23 — Two dashboards, kept as files
 
-**Status:** Implemented
+**Status:** Implemented; superseded in part by D36 (what Earshot finds is split in
+two by time)
 
 **Decision:**
 
@@ -659,3 +660,26 @@ minutes, or N3 for 7 hours, and another when the node is back.
 reports every 3 hours, so 7 hours means it missed two reports.
 
 **Rejected:** e-mail, which would need a mail service of its own.
+
+---
+
+## D36 — 2026-12-29 — Every panel shows the time picked at the top
+
+**Status:** Implemented; supersedes D33 in part (one dashboard for what Earshot finds)
+
+**Decision:**
+
+- What Earshot finds is split by time. "Earshot" opens with the last 24 hours: the
+  counts, the sound, the leaks and the door. "Earshot, week" opens with seven days,
+  today included: the leaks hour by hour, and the answers.
+- On both, every panel follows the time picker. The only exceptions say so in their
+  titles: the latest leak and the door now.
+- A direction without a leak is shown as empty, not left out.
+- Going from one dashboard to another does not carry the picked time along.
+
+**Why:** On one page, some panels followed the picker while others kept to today, to
+seven days or to the whole record. Picking another time changed only part of the page,
+and two counts of the same leaks could differ, since one began at midnight and the
+other 24 hours ago.
+
+**Rejected:** carrying the picked time along. The week would open with a single day.

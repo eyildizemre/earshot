@@ -1,0 +1,515 @@
+{
+  "uid": "earshot-week",
+  "title": "Earshot, week",
+  "description": "When sound gets through over the days, and what the person in the room answered.",
+  "tags": [
+    "earshot"
+  ],
+  "timezone": "Europe/Skopje",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {
+    "from": "now-6d/d",
+    "to": "now"
+  },
+  "schemaVersion": 41,
+  "version": 1,
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "earshot"
+      ],
+      "title": "Dashboards",
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "targetBlank": false
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "mounted",
+        "type": "constant",
+        "label": "Data from",
+        "hide": 2,
+        "query": "2026-12-17T11:57:00Z",
+        "description": "The nodes have hung in their places since then; earlier data comes from tests."
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Room → kitchen, hour by hour",
+      "description": "How many leaks began in each hour. The stronger the colour, the more.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\n// A zero to start with, so that the days are there without a leak too.\nnone = array.from(rows: [{_time: start, _value: 0}])\nleaks = from(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"room1\" and r._field == \"id\")\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, _value: 1}))\n\nunion(tables: [none, leaks])\n  |> range(start: start, stop: v.timeRangeStop)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      Day: date.truncate(t: r._time, unit: 1d),\n      hour: (if date.hour(t: r._time) < 10 then \"0\" else \"\") + string(v: date.hour(t: r._time)),\n      _value: if exists r._value then r._value else 0,\n    }))\n  |> pivot(rowKey: [\"Day\"], columnKey: [\"hour\"], valueColumn: \"_value\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "minWidth": 30,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#4f2511",
+                "value": 1
+              },
+              {
+                "color": "#8a3c17",
+                "value": 5
+              },
+              {
+                "color": "#c9541c",
+                "value": 15
+              },
+              {
+                "color": "#ff7a2e",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Day": 0,
+              "00": 1,
+              "01": 2,
+              "02": 3,
+              "03": 4,
+              "04": 5,
+              "05": 6,
+              "06": 7,
+              "07": 8,
+              "08": 9,
+              "09": 10,
+              "10": 11,
+              "11": 12,
+              "12": 13,
+              "13": 14,
+              "14": 15,
+              "15": 16,
+              "16": 17,
+              "17": 18,
+              "18": 19,
+              "19": 20,
+              "20": 21,
+              "21": 22,
+              "22": 23,
+              "23": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Kitchen → room, hour by hour",
+      "description": "How many leaks began in each hour. The stronger the colour, the more.",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"date\"\nimport \"timezone\"\n\noption location = timezone.location(name: \"Europe/Skopje\")\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\n// A zero to start with, so that the days are there without a leak too.\nnone = array.from(rows: [{_time: start, _value: 0}])\nleaks = from(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"event\" and r.from == \"kitchen\" and r._field == \"id\")\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, _value: 1}))\n\nunion(tables: [none, leaks])\n  |> range(start: start, stop: v.timeRangeStop)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: true, timeSrc: \"_start\")\n  |> map(fn: (r) => ({\n      Day: date.truncate(t: r._time, unit: 1d),\n      hour: (if date.hour(t: r._time) < 10 then \"0\" else \"\") + string(v: date.hour(t: r._time)),\n      _value: if exists r._value then r._value else 0,\n    }))\n  |> pivot(rowKey: [\"Day\"], columnKey: [\"hour\"], valueColumn: \"_value\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "",
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "center",
+            "minWidth": 30,
+            "cellOptions": {
+              "type": "color-background",
+              "mode": "basic"
+            }
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": " ",
+                  "index": 0
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#0d3567",
+                "value": 1
+              },
+              {
+                "color": "#1753a3",
+                "value": 5
+              },
+              {
+                "color": "#2073d6",
+                "value": 15
+              },
+              {
+                "color": "#2f95ff",
+                "value": 30
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM"
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              },
+              {
+                "id": "custom.align",
+                "value": "left"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "renameByName": {},
+            "indexByName": {
+              "Day": 0,
+              "00": 1,
+              "01": 2,
+              "02": 3,
+              "03": 4,
+              "04": 5,
+              "05": 6,
+              "06": 7,
+              "07": 8,
+              "08": 9,
+              "09": 10,
+              "10": 11,
+              "11": 12,
+              "12": 13,
+              "13": 14,
+              "14": 15,
+              "15": 16,
+              "16": 17,
+              "17": 18,
+              "18": 19,
+              "19": 20,
+              "20": 21,
+              "21": 22,
+              "22": 23,
+              "23": 24
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "barchart",
+      "title": "Did you hear the kitchen?",
+      "description": "What the person in the room answered on the phone about the kitchen's leaks. No idea: asleep or away. One answer can cover several leaks; each leak is counted.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"dict\"\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nnames = dict.fromList(pairs: [{key: \"yes\", value: \"Heard it\"}, {key: \"no\", value: \"Didn't hear it\"}, {key: \"unsure\", value: \"Not sure\"}, {key: \"no_idea\", value: \"No idea\"}])\norder = dict.fromList(pairs: [{key: \"yes\", value: 0}, {key: \"no\", value: 1}, {key: \"unsure\", value: 2}, {key: \"no_idea\", value: 3}])\n// A zero for every answer, so that an answer not given yet shows as 0.\nnone = array.from(rows: [{key: \"yes\", n: 0}, {key: \"no\", n: 0}, {key: \"unsure\", n: 0}, {key: \"no_idea\", n: 0}])\ngiven = from(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"selfreport\" and r.asked == \"heard\" and r._field == \"answer\")\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({key: r._value, n: 1}))\n\nunion(tables: [none, given])\n  |> group(columns: [\"key\"])\n  |> sum(column: \"n\")\n  |> group()\n  |> map(fn: (r) => ({\n      order: dict.get(dict: order, key: r.key, default: 9),\n      answer: dict.get(dict: names, key: r.key, default: r.key),\n      Leaks: r.n,\n    }))\n  |> sort(columns: [\"order\"])\n  |> drop(columns: [\"order\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#338ced"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Leaks"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "answer",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "barchart",
+      "title": "Was the room's sound you?",
+      "description": "What the person in the room answered on the phone about the room's leaks. One answer can cover several leaks; each leak is counted.",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 10
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "P951FEA4DE68E13C5"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "P951FEA4DE68E13C5"
+          },
+          "query": "import \"array\"\nimport \"dict\"\n\nstart = if v.timeRangeStart < ${mounted} then ${mounted} else v.timeRangeStart\n\nnames = dict.fromList(pairs: [{key: \"me\", value: \"It was me\"}, {key: \"not_me\", value: \"It wasn't me\"}, {key: \"roommate\", value: \"Maybe roommate\"}, {key: \"unsure\", value: \"Not sure\"}, {key: \"no_idea\", value: \"No idea\"}])\norder = dict.fromList(pairs: [{key: \"me\", value: 0}, {key: \"not_me\", value: 1}, {key: \"roommate\", value: 2}, {key: \"unsure\", value: 3}, {key: \"no_idea\", value: 4}])\n// A zero for every answer, so that an answer not given yet shows as 0.\nnone = array.from(rows: [{key: \"me\", n: 0}, {key: \"not_me\", n: 0}, {key: \"roommate\", n: 0}, {key: \"unsure\", n: 0}, {key: \"no_idea\", n: 0}])\ngiven = from(bucket: \"earshot\")\n  |> range(start: start, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"selfreport\" and r.asked == \"mine\" and r._field == \"answer\")\n  |> last()\n  |> group()\n  |> map(fn: (r) => ({key: r._value, n: 1}))\n\nunion(tables: [none, given])\n  |> group(columns: [\"key\"])\n  |> sum(column: \"n\")\n  |> group()\n  |> map(fn: (r) => ({\n      order: dict.get(dict: order, key: r.key, default: 9),\n      answer: dict.get(dict: names, key: r.key, default: r.key),\n      Leaks: r.n,\n    }))\n  |> sort(columns: [\"order\"])\n  |> drop(columns: [\"order\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e76624"
+          },
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "axisGridShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Leaks"
+            },
+            "properties": [
+              {
+                "id": "custom.axisPlacement",
+                "value": "hidden"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "xField": "answer",
+        "showValue": "always",
+        "barWidth": 0.6,
+        "groupWidth": 0.7,
+        "barRadius": 0.1,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    }
+  ],
+  "timepicker": {
+    "quick_ranges": [
+      {
+        "display": "7 days, with today",
+        "from": "now-6d/d",
+        "to": "now"
+      },
+      {
+        "display": "14 days, with today",
+        "from": "now-13d/d",
+        "to": "now"
+      },
+      {
+        "display": "30 days, with today",
+        "from": "now-29d/d",
+        "to": "now"
+      },
+      {
+        "display": "90 days, with today",
+        "from": "now-89d/d",
+        "to": "now"
+      },
+      {
+        "display": "180 days, with today",
+        "from": "now-179d/d",
+        "to": "now"
+      }
+    ]
+  }
+}

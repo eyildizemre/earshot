@@ -24,7 +24,7 @@
       "title": "Dashboards",
       "asDropdown": false,
       "includeVars": false,
-      "keepTime": true,
+      "keepTime": false,
       "targetBlank": false
     }
   ],

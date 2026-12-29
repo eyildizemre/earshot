@@ -255,9 +255,14 @@ unset P
 ## Dashboards and the alert
 
 - **Earshot** (`grafana/provisioning/dashboards/earshot.json`): the sound of
-  both areas, the leaks, the door, and the phone's answers.
+  both areas, the leaks and the door, over the last 24 hours.
+- **Earshot, week** (`earshot-week.json`): the leaks hour by hour and the
+  phone's answers, over seven days.
 - **Node health** (`node-health.json`): firmware, signal, Wi-Fi drops,
   waiting messages, lost frames, batteries and restarts.
+
+Every panel shows the time picked at the top, except "Latest leak", "Door
+now" and the "Nodes" table, which show the present.
 
 The files are the source, and Grafana cannot save over them. To change one,
 edit the JSON, or copy the dashboard in Grafana, change the copy and export
@@ -266,9 +271,10 @@ change in `alerting/` needs `sudo docker compose restart grafana`.
 
 The queries name the areas `room1` and `kitchen`, as `firmware/src/node.cpp`
 does. Some things in the dashboards belong to one installation: in
-`earshot.json` the constant `mounted`, before which nothing is shown, and each
-band's level on a quiet night, in the query of the first chart; in both files
-the time zone, `Europe/Skopje`.
+`earshot.json` and `earshot-week.json` the constant `mounted`, before which
+nothing is shown; in `earshot.json` each band's level on a quiet night, in
+the query of the first chart; in all three files the time zone,
+`Europe/Skopje`.
 
 **The alert** writes to Telegram when N1 or N2 has sent nothing for 10
 minutes, or N3 for 7 hours, and again when it is back. It needs a bot:
